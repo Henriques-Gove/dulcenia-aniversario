@@ -1,0 +1,13 @@
+create extension if not exists pgcrypto;
+create table if not exists public.public_content(id uuid primary key default gen_random_uuid(),content_type text not null check(content_type in('video','letter')),title text not null,author text,body text,media_url text,poster_url text,is_public boolean not null default true,created_at timestamptz not null default now());
+create table if not exists public.site_settings(setting_key text primary key,setting_value text not null);
+create table if not exists public.private_letter(id boolean primary key default true check(id),title text not null,body text not null);
+create table if not exists public.one_time_codes(id uuid primary key default gen_random_uuid(),code_hash text not null,consumed_at timestamptz,created_at timestamptz not null default now());
+alter table public.public_content enable row level security;alter table public.site_settings enable row level security;alter table public.private_letter enable row level security;alter table public.one_time_codes enable row level security;
+drop policy if exists public_read_content on public.public_content;create policy public_read_content on public.public_content for select to anon,authenticated using(is_public=true);
+drop policy if exists public_read_voice on public.site_settings;create policy public_read_voice on public.site_settings for select to anon,authenticated using(setting_key='voice_message');
+create or replace function public.redeem_dulcenia_code(p_code text) returns table(letter_title text,letter_body text) language plpgsql security definer set search_path=public,extensions as $$ declare used_id uuid; begin if p_code is null or length(p_code)<8 or length(p_code)>40 then return;end if;update public.one_time_codes set consumed_at=now() where id=(select c.id from public.one_time_codes c where c.consumed_at is null and c.code_hash=crypt(upper(trim(p_code)),c.code_hash) order by c.created_at limit 1 for update skip locked) returning id into used_id;if used_id is null then return;end if;return query select p.title,p.body from public.private_letter p where p.id=true;end;$$;
+revoke all on function public.redeem_dulcenia_code(text) from public,anon,authenticated;grant execute on function public.redeem_dulcenia_code(text) to service_role;
+insert into storage.buckets(id,name,public) values('dulcenia-media','dulcenia-media',true) on conflict(id) do nothing;
+-- No SQL Editor privado, inserir cada código: insert into public.one_time_codes(code_hash) values(crypt(upper('CODIGO-PRIVADO'),gen_salt('bf')));
+-- Nunca inserir os códigos reais neste ficheiro nem no GitHub. private_letter não tem leitura pública.
