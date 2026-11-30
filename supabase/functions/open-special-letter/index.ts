@@ -72,7 +72,10 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ letter: data[0] }),
+      JSON.stringify({
+  title: data[0].letter_title,
+  body: data[0].letter_body
+}),
       {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
