@@ -104,18 +104,6 @@ window.DULCENIA_CONTENT = {
      As cartas locais que ainda não existirem na base também entram. */
   letters: [
     {
-      title: "Para a Dulcénia",
-      author: "Erick",
-      body:
-        "Dulcénia,\n\n" +
-        "Escrevo-te isto para que fique registado: és uma das pessoas mais bonitas " +
-        "que a vida me deu a conhecer. Não pela aparência, mas por aquilo que carregas " +
-        "por dentro — a forma como tratas os outros, a tua fé, a tua alegria discreta.\n\n" +
-        "Que este novo ano te devolva em dobro tudo o que dás. E que nunca te falte " +
-        "motivo para sorrir.\n\n" +
-        "Com carinho,\nErick"
-    },
-    {
       title: "Carta da Larissa",
       author: "Larissa",
       image: "https://uneeyjvzyyvyqnxzwgka.supabase.co/storage/v1/object/public/dulcenia-media/cartas/Carta%20da%20Larissa.jpg",

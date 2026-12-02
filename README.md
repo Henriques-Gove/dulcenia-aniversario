@@ -148,7 +148,7 @@ O ficheiro `render.yaml` já traz esta configuração, por isso também podes us
 **New → Blueprint** e escolher o repositório.
 
 Cada `push` para o GitHub atualiza o site. Depois de cada alteração, sobe o
-número da versão nos links (`style.css?v=15`, `script.js?v=15`) para o browser
+número da versão nos links (`style.css?v=16`, `script.js?v=16`) para o browser
 não mostrar a versão antiga.
 
 ---
