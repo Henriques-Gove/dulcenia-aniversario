@@ -1,93 +1,70 @@
+// Supabase Edge Function: open-special-letter
+// Runtime novo: export default { fetch }.
+// Autenticação: feita pelo código de uso único, não por JWT.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
-const corsHeaders = {
+const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json" }
+  });
 
-  if (req.method !== "POST") {
-    return new Response(
-      JSON.stringify({ error: "Método não permitido." }),
-      {
-        status: 405,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
-  }
+export default {
+  fetch: async (req: Request): Promise<Response> => {
+    if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+    if (req.method !== "POST") return json({ error: "Método não permitido." }, 405);
 
-  try {
-    const { code } = await req.json();
-
-    if (
-      typeof code !== "string" ||
-      code.trim().length < 8 ||
-      code.trim().length > 40
-    ) {
-      return new Response(
-        JSON.stringify({ error: "Código inválido ou já utilizado." }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    let payload: { code?: unknown };
+    try {
+      payload = await req.json();
+    } catch {
+      return json({ error: "Pedido inválido." }, 400);
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const supabase = createClient(supabaseUrl, serviceKey);
-
-    const { data, error } = await supabase.rpc(
-      "redeem_dulcenia_code",
-      { p_code: code.trim().toUpperCase() },
-    );
-
-    if (error) {
-      console.error("Erro ao validar código:", error.message);
-      return new Response(
-        JSON.stringify({ error: "Não foi possível validar o código." }),
-        {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    if (typeof payload.code !== "string") {
+      return json({ error: "Código inválido." }, 400);
     }
 
-    if (!data || data.length === 0) {
-      return new Response(
-        JSON.stringify({ error: "Código inválido ou já utilizado." }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
-      );
+    const code = payload.code.trim().toUpperCase();
+    if (code.length < 8 || code.length > 40) {
+      return json({ error: "Código inválido ou já utilizado." }, 400);
     }
 
-    return new Response(
-      JSON.stringify({
-  title: data[0].letter_title,
-  body: data[0].letter_body
-}),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
-  } catch {
-    return new Response(
-      JSON.stringify({ error: "Pedido inválido." }),
-      {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      },
-    );
+    const url = Deno.env.get("SUPABASE_URL");
+    const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !key) {
+      return json({ error: "Serviço mal configurado." }, 500);
+    }
+
+    try {
+      const res = await fetch(`${url}/rest/v1/rpc/redeem_dulcenia_code`, {
+        method: "POST",
+        headers: {
+          apikey: key,
+          Authorization: `Bearer ${key}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ p_code: code })
+      });
+
+      if (!res.ok) throw new Error(`RPC ${res.status}`);
+
+      const rows = await res.json();
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return json({ error: "Código inválido ou já utilizado." }, 400);
+      }
+
+      return json({ title: rows[0].letter_title, body: rows[0].letter_body });
+    } catch (error) {
+      console.error(error);
+      return json({ error: "Não foi possível abrir a carta neste momento." }, 500);
+    }
   }
-});
+};

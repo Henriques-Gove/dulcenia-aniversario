@@ -1,2 +1,12 @@
-// URL e chave anon do Supabase. Nunca colocar aqui a service_role key.
-window.DULCENIA_CONFIG={SUPABASE_URL:"COLOCA_AQUI_A_URL_DO_SUPABASE",SUPABASE_ANON_KEY:"COLOCA_AQUI_A_CHAVE_ANON"};
+/* ============================================================
+   CONFIGURAÇÃO DO SUPABASE
+   ------------------------------------------------------------
+   Projeto: dulcenia-aniversario
+   A chave publishable é pública por design (tal como a antiga anon).
+   NUNCA coloques aqui a secret key / service_role.
+   ============================================================ */
+
+window.DULCENIA_CONFIG = {
+  SUPABASE_URL: "https://uneeyjvzyyvyqnxzwgka.supabase.co",
+  SUPABASE_ANON_KEY: "sb_publishable_Y6lXKCY_I43uahekrBcwKw_cKz3UH9s"
+};

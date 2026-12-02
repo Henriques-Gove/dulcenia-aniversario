@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500"><defs><linearGradient id="g"><stop stop-color="#67445f"/><stop offset="1" stop-color="#241522"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><circle cx="400" cy="220" r="75" fill="none" stroke="#d8b36a" stroke-width="3"/><path d="M380 180v80l65-40z" fill="#d8b36a"/><text x="400" y="380" text-anchor="middle" fill="#f8f0e5" font-family="serif" font-size="28">Uma memória especial</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Vídeo de homenagem">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071c28"/>
+      <stop offset=".6" stop-color="#0b2b38"/>
+      <stop offset="1" stop-color="#04121a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".45" r=".55">
+      <stop offset="0" stop-color="#5ad7ee" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#5ad7ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <rect width="800" height="500" fill="url(#glow)"/>
+  <circle cx="400" cy="250" r="64" fill="none" stroke="#5ad7ee" stroke-opacity=".7" stroke-width="1.6"/>
+  <path d="M384 222l44 28-44 28z" fill="#5ad7ee" fill-opacity=".9"/>
+  <text x="400" y="368" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="16" letter-spacing="8" fill="#5ad7ee" fill-opacity=".7">HOMENAGEM</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1500" role="img" aria-label="Fotografia de exemplo">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a2a38"/>
+      <stop offset=".55" stop-color="#14526b"/>
+      <stop offset="1" stop-color="#04121a"/>
+    </linearGradient>
+    <radialGradient id="r" cx=".5" cy=".34" r=".62">
+      <stop offset="0" stop-color="#5ad7ee" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#5ad7ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="1500" fill="url(#g)"/>
+  <rect width="1200" height="1500" fill="url(#r)"/>
+  <g fill="none" stroke="#5ad7ee" stroke-opacity=".35">
+    <circle cx="600" cy="620" r="230"/>
+    <circle cx="600" cy="620" r="300" stroke-opacity=".14"/>
+    <path d="M170 1240c120-90 250-120 430-120s310 30 430 120" stroke-opacity=".2"/>
+  </g>
+  <text x="600" y="660" text-anchor="middle" font-family="Georgia,serif" font-size="190" fill="#eaf9fd" fill-opacity=".92">D</text>
+  <text x="600" y="760" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="24" letter-spacing="12" fill="#5ad7ee" fill-opacity=".85">MEMORIA 03</text>
+</svg>
