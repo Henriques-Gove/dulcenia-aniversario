@@ -1655,40 +1655,6 @@ body.gold .secret-watermark{color:rgba(8,40,50,.05)}
   color:var(--gold);
 }
 
-/* ---------- Partilha / QR ---------- */
-.share{padding:clamp(60px,8vw,100px) 0;border-top:1px solid var(--line)}
-.share-inner{
-  display:grid;
-  grid-template-columns:1.35fr auto;
-  gap:clamp(24px,5vw,60px);
-  align-items:center;
-}
-.share-text h2{margin:.2em 0 .4em;font-size:clamp(1.7rem,3.6vw,2.5rem)}
-.share-text p:last-child{max-width:52ch;margin:0;color:var(--muted)}
-.qr-card{
-  margin:0;
-  padding:14px;
-  border:1px solid var(--line);
-  border-radius:22px;
-  background:var(--panel);
-  box-shadow:var(--shadow);
-  text-align:center;
-}
-.qr-card img{
-  display:block;
-  width:min(220px,58vw);
-  height:auto;
-  border-radius:14px;
-  background:#fff;
-}
-.qr-card figcaption{
-  margin-top:10px;
-  font-size:.7rem;
-  letter-spacing:.04em;
-  color:var(--muted);
-  word-break:break-all;
-}
-
 /* ---------- Rodapé ---------- */
 footer{
   position:relative;

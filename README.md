@@ -3,7 +3,7 @@
 Site de aniversário estático, feito à mão em HTML, CSS e JavaScript, sem build.
 Inclui envelope com suspense, abertura cinematográfica, música contínua, história
 na voz das amigas, galeria em secções, vídeos, cartas, versículos, quiz bíblico,
-árvore dos desejos, mensagem codificada de uso único, bolo interativo, temas e QR.
+árvore dos desejos, mensagem codificada de uso único, bolo interativo e temas.
 
 Produção: <https://dulcenia-aniversario.onrender.com>
 
@@ -13,11 +13,11 @@ Produção: <https://dulcenia-aniversario.onrender.com>
 
 ```
 index.html                 estrutura e textos fixos da página
-style.css                  temas, galeria, cartas, bolo, QR e responsividade
+style.css                  temas, galeria, cartas, bolo e responsividade
 script.js                  lógica (fogos, quiz, vídeos, música, carta reservada)
 content.js                 TODO o conteúdo editável
 config.js                  URL + chave pública do Supabase
-assets/                    favicon, poster de vídeo, bolo, árvore, qr-site.png
+assets/                    favicon, poster de vídeo, bolo, árvore
                            e carta-reservada.enc (imagem cifrada da carta)
 supabase/
   schema.sql               tabelas, RLS, função de resgate e storage
@@ -33,7 +33,7 @@ python -m http.server 8123 --bind 127.0.0.1
 ```
 
 Abre <http://127.0.0.1:8123/index.html>. Depois de alterares `style.css`,
-`content.js` ou `script.js`, confirma com `?v=18` (ou outro número novo) para
+`content.js` ou `script.js`, confirma com `?v=19` (ou outro número novo) para
 evitar cache.
 
 ---
@@ -53,7 +53,6 @@ evitar cache.
 - Bolo com botão **Pressione aqui**.
 - Temas **Noite estrelada**, **De dia** e **Visão noturna**.
 - Agradecimento final assinado “— Administrador”.
-- QR code para o site em `assets/qr-site.png`.
 
 ---
 
@@ -163,7 +162,7 @@ O site é 100% estático. O serviço já existe em
 
 1. Faz commit e push para o GitHub.
 2. No Render: **Manual Deploy → Deploy latest commit**.
-3. Confirma a versão nova com `?v=18` e `?cb=...`.
+3. Confirma a versão nova com `?v=19` e `?cb=...`.
 4. Se o Render servir cache, espera alguns minutos ou faz novo deploy.
 
 O deploy automático pode não disparar; o clique manual é o caminho seguro.
@@ -181,10 +180,10 @@ O deploy automático pode não disparar; o clique manual é o caminho seguro.
 
 ## Checklist antes de partilhar
 
-- [x] Conteúdo, galeria, quiz, árvore, temas e QR no site
+- [x] Conteúdo, galeria, quiz, árvore e temas no site
 - [x] Edge Function `open-special-letter` publicada
 - [x] Carta privada em imagem cifrada + chave na base de dados
 - [x] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
 - [ ] Testar um código e voltar a tentar usá-lo (a segunda tentativa deve falhar)
-- [ ] Confirmar o deploy no Render com `?v=18`
+- [ ] Confirmar o deploy no Render com `?v=19`
 - [ ] Testar no telemóvel (iPhone e Android)
