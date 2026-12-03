@@ -1136,6 +1136,7 @@ main > section.finale{background:transparent}
   padding-top:22px;
   border-top:1px solid var(--line);
   text-align:left;
+  white-space:normal;
 }
 .secret-reply h4{margin:0 0 6px;font-size:1rem;letter-spacing:.02em}
 .secret-reply-hint{margin:0 0 12px;font-size:.8rem;color:var(--muted)}
@@ -1150,6 +1151,8 @@ main > section.finale{background:transparent}
   font:inherit;
   line-height:1.5;
   resize:vertical;
+  user-select:text;
+  -webkit-user-select:text;
 }
 .secret-reply-text:focus{outline:2px solid rgba(var(--accent-rgb),.45);outline-offset:2px}
 .secret-reply-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
@@ -1400,7 +1403,8 @@ main > section.finale{background:transparent}
 }
 .secret-modal{
   position:relative;
-  overflow:hidden;
+  overflow-x:hidden;
+  overflow-y:auto;
   user-select:none;
   -webkit-user-select:none;
   -webkit-touch-callout:none;

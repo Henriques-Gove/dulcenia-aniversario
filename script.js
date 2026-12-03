@@ -1268,11 +1268,12 @@
       /* Ordem: áudio, imagem manuscrita e, no fim, a resposta. */
       const player = buildSecretAudio(audioUrl, title);
       if (player) target.appendChild(player);
+
       if (token) {
-        const loading = document.createElement("p");
-        loading.className = "secret-loading";
-        loading.textContent = "A revelar a carta manuscrita…";
-        target.appendChild(loading);
+        const slot = document.createElement("p");
+        slot.className = "secret-loading";
+        slot.textContent = "A revelar a carta manuscrita…";
+        target.appendChild(slot);
         decryptSecretLetter(token)
           .then((plain) => {
             const url = URL.createObjectURL(new Blob([plain], { type: "image/webp" }));
@@ -1280,13 +1281,12 @@
             img.className = "letter-image secret-letter-image";
             img.alt = title || "Carta manuscrita";
             img.src = url;
-            loading.remove();
-            target.appendChild(img);
+            slot.replaceWith(img);
             dialog.addEventListener("close", () => URL.revokeObjectURL(url), { once: true });
           })
           .catch(() => {
-            loading.className = "secret-error";
-            loading.textContent = "Não foi possível revelar a imagem da carta. Tenta novamente mais tarde.";
+            slot.className = "secret-error";
+            slot.textContent = "Não foi possível revelar a imagem da carta. Tenta novamente mais tarde.";
           });
       } else if (textBody) {
         const text = document.createElement("p");
@@ -1294,6 +1294,9 @@
         text.textContent = textBody;
         target.appendChild(text);
       }
+
+      /* A resposta fica sempre depois da imagem, mesmo que a imagem
+         demore a decifrar. */
       target.appendChild(buildSecretReply());
     }
     dialog.showModal();
@@ -1365,12 +1368,20 @@
       }
     });
 
-    /* A carta reservada é só para leitura: sem cópia, impressão ou descarregamento. */
+    /* A carta reservada é só para leitura: sem cópia, impressão ou descarregamento.
+       A caixa de resposta é a exceção: precisa de colar e selecionar texto. */
     const dialog = $("#secretDialog");
-    dialog?.addEventListener("contextmenu", (event) => event.preventDefault());
-    dialog?.addEventListener("dragstart", (event) => event.preventDefault());
+    dialog?.addEventListener("contextmenu", (event) => {
+      if (event.target.closest(".secret-reply")) return;
+      event.preventDefault();
+    });
+    dialog?.addEventListener("dragstart", (event) => {
+      if (event.target.closest(".secret-reply")) return;
+      event.preventDefault();
+    });
     document.addEventListener("keydown", (event) => {
       if (!dialog?.open) return;
+      if (event.target.closest?.(".secret-reply")) return;
       const key = String(event.key || "").toLowerCase();
       if ((event.ctrlKey || event.metaKey) && ["p", "s", "c", "a", "u"].includes(key)) {
         event.preventDefault();
@@ -2268,10 +2279,12 @@
     if (button) button.disabled = true;
     try {
       if (track?.identify) await track.identify(raw);
+      const params = new URLSearchParams(location.search);
       track?.track?.("visit", {
         path: location.pathname,
         referrer: document.referrer || "",
-        query: location.search || ""
+        query: location.search || "",
+        source: params.get("origem") || params.get("utm_source") || params.get("src") || ""
       });
     } catch {
       /* Mesmo sem registo, a celebração abre. */

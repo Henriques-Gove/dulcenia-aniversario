@@ -127,13 +127,14 @@
 
   async function uploadAudio(blob) {
     if (!ready || !visitor.id) throw new Error("Sem ligação ao servidor.");
-    const path = `${visitor.id}/${newId()}.${audioExtension(blob.type)}`;
+    const contentType = String(blob.type || "audio/webm").split(";")[0].trim() || "audio/webm";
+    const path = `${visitor.id}/${newId()}.${audioExtension(contentType)}`;
     const res = await fetch(`${url}/storage/v1/object/respostas/${path}`, {
       method: "POST",
       headers: {
         apikey: key,
         Authorization: `Bearer ${key}`,
-        "Content-Type": blob.type || "audio/webm",
+        "Content-Type": contentType,
         "x-upsert": "false"
       },
       body: blob

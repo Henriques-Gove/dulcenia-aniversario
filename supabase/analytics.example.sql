@@ -10,7 +10,8 @@
 -- A versão com a palavra-passe real é supabase/analytics.sql (ignorada pelo Git).
 -- ============================================================
 
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
 -- ------------------------------------------------------------
 -- 1. Tabelas
@@ -93,13 +94,13 @@ begin
     raise exception 'Falta o identificador do visitante.';
   end if;
 
-  insert into public.visitors (id, name, role, visits, first_seen, last_seen)
+  insert into public.visitors as v (id, name, role, visits, first_seen, last_seen)
   values (p_id, v_name, v_role, 1, now(), now())
   on conflict (id) do update
     set name = excluded.name,
         role = excluded.role,
         last_seen = now(),
-        visits = public.visitors.visits + 1;
+        visits = v.visits + 1;
 end;
 $$;
 
@@ -196,7 +197,7 @@ declare
   v_ok boolean := false;
   v_result jsonb;
 begin
-  select crypt(coalesce(p_password, ''), password_hash) = password_hash
+  select extensions.crypt(coalesce(p_password, ''), password_hash) = password_hash
   into v_ok
   from public.admin_config
   where id = true;
@@ -305,7 +306,7 @@ with check (bucket_id = 'respostas');
 -- 9. Palavra-passe do painel
 -- ------------------------------------------------------------
 insert into public.admin_config (id, password_hash, updated_at)
-values (true, crypt('SENHA_FORTE_AQUI', gen_salt('bf')), now())
+values (true, extensions.crypt('SENHA_FORTE_AQUI', extensions.gen_salt('bf')), now())
 on conflict (id) do update
   set password_hash = excluded.password_hash,
       updated_at = now();

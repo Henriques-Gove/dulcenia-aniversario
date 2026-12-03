@@ -149,6 +149,17 @@ O nome é normalizado: `Dulcénia` ou `Dona Dulcénia` ficam com o papel
 `dulcenia`, para o painel destacar as visitas dela. Nomes diferentes no mesmo
 dispositivo criam um visitante novo.
 
+Podes pré-preencher o nome e marcar a origem do acesso no próprio link:
+
+```
+https://dulcenia-aniversario.onrender.com/?nome=Ana&origem=qr
+https://dulcenia-aniversario.onrender.com/?nome=Michelle&origem=link
+```
+
+O campo `origem` (ou `utm_source`) aparece no detalhe do evento **Entrou no
+site**, para distinguires QR de link. `?dulcenia=1` abre já com o nome
+“Dulcénia”.
+
 ### Ativar no Supabase
 
 1. Copia `supabase/analytics.example.sql` para `supabase/analytics.sql`.
@@ -178,7 +189,7 @@ visitantes (a Dulcénia destacada) e os eventos, com filtro por tipo e botão
 **Atualizar**.
 
 Se mudares a palavra-passe, volta a correr o bloco final do SQL ou altera
-`admin_config` com `crypt('NOVA_PALAVRA', gen_salt('bf'))`.
+`admin_config` com `extensions.crypt('NOVA_PALAVRA', extensions.gen_salt('bf'))`.
 
 ---
 
