@@ -13,14 +13,17 @@ Produção: <https://dulcenia-aniversario.onrender.com>
 
 ```
 index.html                 estrutura e textos fixos da página
+admin.html                 painel privado (visitas, códigos, respostas)
 style.css                  temas, galeria, cartas, bolo e responsividade
 script.js                  lógica (fogos, quiz, vídeos, música, carta reservada)
+analytics.js               visitantes, eventos e respostas no Supabase
 content.js                 TODO o conteúdo editável
 config.js                  URL + chave pública do Supabase
 assets/                    favicon, poster de vídeo, bolo, árvore
                            e carta-reservada.enc (imagem cifrada da carta)
 supabase/
   schema.sql               tabelas, RLS, função de resgate e storage
+  analytics.example.sql    visitas/eventos/respostas (modelo público)
   codigos-carta-reservada.example.sql  modelo seguro (os códigos reais ficam fora do Git)
   functions/open-special-letter/index.ts
 render.yaml
@@ -33,7 +36,7 @@ python -m http.server 8123 --bind 127.0.0.1
 ```
 
 Abre <http://127.0.0.1:8123/index.html>. Depois de alterares `style.css`,
-`content.js` ou `script.js`, confirma com `?v=21` (ou outro número novo) para
+`content.js` ou `script.js`, confirma com `?v=22` (ou outro número novo) para
 evitar cache.
 
 ---
@@ -41,6 +44,7 @@ evitar cache.
 ## O que já está pronto
 
 - Envelope de cera com animação e abertura cinematográfica.
+- Abertura com **nome do visitante**, para o painel privado saber quem entrou.
 - “HAPPY BIRTHDAY DULL” escrita letra a letra, com som de teclado.
 - Música automática depois do clique em **Abrir a celebração**, com troca suave
   de faixa a cada 75 segundos.
@@ -50,6 +54,8 @@ evitar cache.
 - Nove versículos, quiz com 106 perguntas (12 por jogo), 15 desejos e 15 folhas.
 - Mensagem codificada com códigos de uso único, suspense com emojis/fogos e
   proteção básica contra cópia/impressão.
+- **Painel privado** em `admin.html` com visitas, códigos, carta, áudio e
+  respostas; a Dulcénia pode responder com texto ou áudio.
 - Bolo com botão **Pressione aqui**.
 - Temas **Noite estrelada**, **De dia** e **Visão noturna**.
 - Agradecimento final assinado “— Administrador”.
@@ -128,6 +134,54 @@ novo; evita reutilizar códigos reais.
 
 ---
 
+## Visitas, painel privado e respostas
+
+O site pergunta o nome a quem entra na abertura. A partir daí regista, sem
+mostrar aviso de privacidade:
+
+- **visitas** — nome, primeira visita, última visita e número de entradas;
+- **tentativas do código** — certas e erradas, com o motivo;
+- **carta e áudio** — quantas vezes a carta foi aberta, quantas vezes o áudio
+  começou e se foi ouvido até ao fim;
+- **respostas** — texto e/ou áudio gravado ou escolhido no próprio site.
+
+O nome é normalizado: `Dulcénia` ou `Dona Dulcénia` ficam com o papel
+`dulcenia`, para o painel destacar as visitas dela. Nomes diferentes no mesmo
+dispositivo criam um visitante novo.
+
+### Ativar no Supabase
+
+1. Copia `supabase/analytics.example.sql` para `supabase/analytics.sql`.
+2. Troca `SENHA_FORTE_AQUI` por uma palavra-passe forte e guarda-a bem.
+3. **SQL Editor** → cola o conteúdo de `supabase/analytics.sql` e executa.
+
+O script cria as tabelas `visitors`, `events`, `guest_replies` e
+`admin_config`, as funções `register_visitor`, `log_event`, `submit_reply` e
+`admin_dashboard`, e o bucket público `respostas` (só para leitura; o upload é
+feito pela política RLS). As tabelas não têm leitura pública.
+
+O ficheiro `supabase/analytics.sql` contém a palavra-passe real e está no
+`.gitignore`. **Nunca** o envies para o GitHub.
+
+### Abrir o painel
+
+O painel fica em:
+
+```
+https://dulcenia-aniversario.onrender.com/admin.html
+```
+
+Pede a palavra-passe definida no SQL e guarda-a apenas na sessão do browser
+(`sessionStorage`). Não há link para esta página no site e tem `noindex`.
+Dentro do painel vês o resumo, as respostas (com leitor de áudio), a tabela de
+visitantes (a Dulcénia destacada) e os eventos, com filtro por tipo e botão
+**Atualizar**.
+
+Se mudares a palavra-passe, volta a correr o bloco final do SQL ou altera
+`admin_config` com `crypt('NOVA_PALAVRA', gen_salt('bf'))`.
+
+---
+
 ## Música
 
 A lista está em `content.js` → `music.playlist`:
@@ -176,7 +230,7 @@ O site é 100% estático. O serviço já existe em
 
 1. Faz commit e push para o GitHub.
 2. No Render: **Manual Deploy → Deploy latest commit**.
-3. Confirma a versão nova com `?v=21` e `?cb=...`.
+3. Confirma a versão nova com `?v=22` e `?cb=...`.
 4. Se o Render servir cache, espera alguns minutos ou faz novo deploy.
 
 O deploy automático pode não disparar; o clique manual é o caminho seguro.
@@ -187,6 +241,10 @@ O deploy automático pode não disparar; o clique manual é o caminho seguro.
 
 - A chave publishable é pública; as regras estão no RLS e na Edge Function.
 - `private_letter` e `one_time_codes` não têm leitura pública.
+- `visitors`, `events`, `guest_replies` e `admin_config` só são acessíveis pela
+  função `admin_dashboard`, depois da palavra-passe.
+- A resposta em áudio fica num bucket público (para o leitor funcionar), mas o
+  caminho inclui identificadores aleatórios e não é listado no site.
 - A função SQL consome o código de forma atómica e impede reutilização.
 - A proteção contra cópia/impressão da mensagem é uma mitigação: nenhum site
   consegue impedir totalmente capturas de ecrã ou gravação.
@@ -198,6 +256,8 @@ O deploy automático pode não disparar; o clique manual é o caminho seguro.
 - [x] Edge Function `open-special-letter` publicada
 - [x] Carta privada em imagem cifrada + chave na base de dados
 - [x] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
+- [ ] Correr `supabase/analytics.sql` no Supabase e guardar a palavra-passe
 - [ ] Testar um código e voltar a tentar usá-lo (a segunda tentativa deve falhar)
-- [ ] Confirmar o deploy no Render com `?v=21`
+- [ ] Confirmar o deploy no Render com `?v=22`
+- [ ] Abrir `admin.html`, ver os dados e enviar uma resposta de teste
 - [ ] Testar no telemóvel (iPhone e Android)

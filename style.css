@@ -590,6 +590,36 @@ body.opening #fx{z-index:150}
   letter-spacing:-.03em;
 }
 .gate-sub{max-width:390px;margin:0 0 14px;color:var(--ink-soft)}
+.gate-name{width:100%;max-width:330px;margin:0 auto 14px;text-align:left}
+.gate-name label{
+  display:block;
+  margin:0 0 6px;
+  font-size:.66rem;
+  font-weight:700;
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  color:var(--gold);
+}
+.gate-name input{
+  width:100%;
+  padding:12px 14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:rgba(255,255,255,.05);
+  color:var(--ink);
+  font:inherit;
+}
+.gate-name input:focus{
+  outline:2px solid rgba(var(--accent-rgb),.55);
+  outline-offset:2px;
+}
+.gate-name-msg{
+  min-height:1.1em;
+  margin:6px 0 0;
+  font-size:.72rem;
+  color:#ffb4b4;
+}
+.gate-name-msg:empty{display:none}
 .gate-note{margin:14px 0 0;font-size:.72rem;color:var(--muted);opacity:.75}
 
 /* ---------- Navegação ---------- */
@@ -1101,6 +1131,32 @@ main > section.finale{background:transparent}
   max-width:520px;
   margin:0 auto;
 }
+.secret-reply{
+  margin:26px 0 0;
+  padding-top:22px;
+  border-top:1px solid var(--line);
+  text-align:left;
+}
+.secret-reply h4{margin:0 0 6px;font-size:1rem;letter-spacing:.02em}
+.secret-reply-hint{margin:0 0 12px;font-size:.8rem;color:var(--muted)}
+.secret-reply-text{
+  width:100%;
+  min-height:84px;
+  padding:12px 14px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:rgba(255,255,255,.04);
+  color:var(--ink);
+  font:inherit;
+  line-height:1.5;
+  resize:vertical;
+}
+.secret-reply-text:focus{outline:2px solid rgba(var(--accent-rgb),.45);outline-offset:2px}
+.secret-reply-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 0}
+.secret-reply-file{display:inline-flex;align-items:center;cursor:pointer}
+.secret-reply-preview{display:block;width:100%;margin:12px 0 0}
+.secret-reply-preview[hidden]{display:none}
+.secret-reply-status{min-height:1.2em;margin:10px 0 0;font-size:.78rem;color:var(--muted)}
 .modal video:fullscreen{max-height:none;width:100%;height:100%;border-radius:0;object-fit:contain;background:#000}
 
 /* ---------- Árvore ---------- */

@@ -5,3 +5,5 @@ Thumbs.db
 supabase/codigos-carta-reservada.sql
 supabase/carta-reservada.txt
 supabase/carta-imagem.sql
+supabase/analytics.sql
+supabase/restaurar-codigos.sql

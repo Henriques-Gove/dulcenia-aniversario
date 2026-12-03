@@ -1071,9 +1071,11 @@
     return crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
   }
 
+  const trackEvent = (type, detail) => window.DULCENIA_TRACK?.track?.(type, detail);
+
   /* O áudio da mensagem também só é revelado depois do código válido:
      o URL viaja na segunda linha do body, nunca no repositório. */
-  function buildSecretAudio(url) {
+  function buildSecretAudio(url, title) {
     const src = safeUrl(url);
     if (!src) return null;
     const wrap = document.createElement("div");
@@ -1086,8 +1088,164 @@
     audio.preload = "metadata";
     audio.src = src;
     audio.setAttribute("aria-label", "Mensagem de voz");
+    let counted = false;
+    audio.addEventListener("play", () => {
+      if (counted) return;
+      counted = true;
+      trackEvent("audio_play", { title: title || "" });
+    });
+    audio.addEventListener("pause", () => {
+      if (audio.ended || !audio.currentTime) return;
+      trackEvent("audio_pause", {
+        title: title || "",
+        seconds: Math.round(audio.currentTime),
+        duration: Math.round(audio.duration || 0)
+      });
+    });
+    audio.addEventListener("ended", () => {
+      trackEvent("audio_ended", {
+        title: title || "",
+        seconds: Math.round(audio.currentTime)
+      });
+    });
     wrap.append(label, audio);
     return wrap;
+  }
+
+  /* Resposta da Dulcénia: texto e/ou áudio, guardados no Supabase. */
+  function buildSecretReply() {
+    const section = document.createElement("section");
+    section.className = "secret-reply";
+    section.innerHTML = `
+      <h4>Deixar uma resposta</h4>
+      <p class="secret-reply-hint">Podes escrever, gravar a tua voz ou escolher um áudio.</p>
+      <textarea class="secret-reply-text" rows="3" maxlength="3000" placeholder="Escreve aqui a tua resposta…"></textarea>
+      <div class="secret-reply-actions">
+        <button class="btn btn-ghost" type="button" data-reply-record>Gravar áudio</button>
+        <label class="btn btn-ghost secret-reply-file">Escolher áudio<input type="file" accept="audio/*" data-reply-file hidden></label>
+        <button class="btn btn-gold" type="button" data-reply-send>Enviar resposta</button>
+      </div>
+      <audio class="secret-reply-preview" controls hidden></audio>
+      <p class="secret-reply-status" role="status"></p>`;
+
+    const textarea = section.querySelector(".secret-reply-text");
+    const recordButton = section.querySelector("[data-reply-record]");
+    const fileInput = section.querySelector("[data-reply-file]");
+    const sendButton = section.querySelector("[data-reply-send]");
+    const preview = section.querySelector(".secret-reply-preview");
+    const status = section.querySelector(".secret-reply-status");
+
+    let recorded = null;
+    let recorder = null;
+    let stream = null;
+    let chunks = [];
+    let previewUrl = "";
+
+    const say = (text) => {
+      if (status) status.textContent = text;
+    };
+
+    const stopStream = () => {
+      stream?.getTracks().forEach((item) => item.stop());
+      stream = null;
+    };
+
+    const showPreview = (blob) => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(blob);
+      preview.src = previewUrl;
+      preview.hidden = false;
+    };
+
+    const setBusy = (busy) => {
+      recordButton.disabled = busy;
+      sendButton.disabled = busy;
+      fileInput.disabled = busy;
+    };
+
+    recordButton?.addEventListener("click", async () => {
+      if (recorder?.state === "recording") {
+        recorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        fileInput?.click();
+        say("O microfone não está disponível. Escolhe um ficheiro de áudio.");
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        chunks = [];
+        const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
+        const mime = types.find((type) => MediaRecorder.isTypeSupported(type)) || "";
+        recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        recorder.ondataavailable = (event) => {
+          if (event.data?.size) chunks.push(event.data);
+        };
+        recorder.onstop = () => {
+          recorded = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+          showPreview(recorded);
+          recordButton.textContent = "Gravar outra vez";
+          say("Áudio gravado. Podes ouvir antes de enviar.");
+          stopStream();
+        };
+        recorder.start();
+        recordButton.textContent = "Parar gravação";
+        say("A gravar…");
+      } catch {
+        stopStream();
+        say("Não foi possível usar o microfone. Escolhe um ficheiro de áudio.");
+      }
+    });
+
+    fileInput?.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      recorded = file;
+      showPreview(file);
+      recordButton.textContent = "Gravar outra vez";
+      say("Áudio escolhido. Podes ouvir antes de enviar.");
+    });
+
+    sendButton?.addEventListener("click", async () => {
+      const track = window.DULCENIA_TRACK;
+      const message = textarea?.value.trim() || "";
+      if (!message && !recorded) {
+        say("Escreve algo ou grava um áudio antes de enviar.");
+        return;
+      }
+      if (!track?.submitReply) {
+        say("A resposta não está disponível neste momento.");
+        return;
+      }
+      setBusy(true);
+      say("A enviar…");
+      try {
+        let audioPath = null;
+        if (recorded) audioPath = await track.uploadAudio(recorded);
+        await track.submitReply({ message, audioPath });
+        textarea.value = "";
+        recorded = null;
+        preview.hidden = true;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = "";
+        recordButton.textContent = "Gravar áudio";
+        say("Resposta enviada. Obrigada! 🤍");
+      } catch (error) {
+        say(error.message || "Não foi possível enviar. Tenta outra vez.");
+      } finally {
+        setBusy(false);
+      }
+    });
+
+    const dialog = $("#secretDialog");
+    dialog?.addEventListener("close", () => {
+      stopStream();
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = "";
+    }, { once: true });
+
+    return section;
   }
 
   function openSecretLetter(title, body) {
@@ -1107,7 +1265,8 @@
 
     if (target) {
       target.textContent = "";
-      const player = buildSecretAudio(audioUrl);
+      /* Ordem: áudio, imagem manuscrita e, no fim, a resposta. */
+      const player = buildSecretAudio(audioUrl, title);
       if (player) target.appendChild(player);
       if (token) {
         const loading = document.createElement("p");
@@ -1135,8 +1294,14 @@
         text.textContent = textBody;
         target.appendChild(text);
       }
+      target.appendChild(buildSecretReply());
     }
     dialog.showModal();
+    trackEvent("letter_open", {
+      title: title || "",
+      has_audio: Boolean(audioUrl),
+      has_image: Boolean(token)
+    });
     FX.celebrate();
     FX.confetti(140);
   }
@@ -1179,10 +1344,17 @@
           body: JSON.stringify({ code })
         });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(data.error || "Código inválido ou já utilizado.");
+        if (!res.ok) {
+          trackEvent("code_fail", {
+            reason: String(data.error || "invalid").slice(0, 120),
+            length: code.length
+          });
+          throw new Error(data.error || "Código inválido ou já utilizado.");
+        }
 
         say("");
         await playSecretSuspense();
+        trackEvent("code_success", { length: code.length });
         openSecretLetter(data.title, data.body);
         form.reset();
       } catch (error) {
@@ -2076,9 +2248,60 @@
   }
 
   /* ---------------- Arranque ---------------- */
+
+  /* Porta de entrada: pede o nome, registra a visita e só depois abre. */
+  async function startFromGate() {
+    if (experienceStarted) return;
+    const input = $("#visitorName");
+    const msg = $("#visitorNameMsg");
+    const button = $("#enter");
+    const raw = (input?.value || "").trim().replace(/\s+/g, " ");
+
+    if (raw.length < 2) {
+      if (msg) msg.textContent = "Escreve o teu nome para entrar.";
+      input?.focus();
+      return;
+    }
+    if (msg) msg.textContent = "";
+
+    const track = window.DULCENIA_TRACK;
+    if (button) button.disabled = true;
+    try {
+      if (track?.identify) await track.identify(raw);
+      track?.track?.("visit", {
+        path: location.pathname,
+        referrer: document.referrer || "",
+        query: location.search || ""
+      });
+    } catch {
+      /* Mesmo sem registo, a celebração abre. */
+    } finally {
+      if (button) button.disabled = false;
+    }
+    beginExperience();
+  }
+
+  function initGateName() {
+    const input = $("#visitorName");
+    if (!input) return;
+    const params = new URLSearchParams(location.search);
+    const saved = window.DULCENIA_TRACK?.visitor?.name || "";
+    const hinted = params.get("nome") || params.get("name") || "";
+    const dulcenia = params.get("dulcenia");
+    input.value = (dulcenia === "1" ? "Dulcénia" : hinted || saved).slice(0, 60);
+    input.addEventListener("input", () => {
+      const msg = $("#visitorNameMsg");
+      if (msg) msg.textContent = "";
+    });
+    $("#gateName")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      startFromGate();
+    });
+  }
+
   function bindEvents() {
     /* Abertura */
-    $("#enter")?.addEventListener("click", beginExperience);
+    $("#enter")?.addEventListener("click", startFromGate);
 
     /* Música */
     $("#sound")?.addEventListener("click", toggleMusic);
@@ -2259,6 +2482,7 @@
     initThemes();
     observeReveals();
     bindEvents();
+    initGateName();
     initSecretLetter();
     initGallery();
     initVideos();

@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel privado · Dulcénia</title>
+<style>
+  :root{
+    --bg:#04121a;
+    --panel:rgba(255,255,255,.045);
+    --panel-strong:rgba(255,255,255,.075);
+    --line:rgba(255,255,255,.12);
+    --ink:#eef8fb;
+    --ink-soft:#b9cfd8;
+    --muted:#7f97a1;
+    --gold:#e8c27a;
+    --gold-2:#c79a4b;
+    --good:#7ed6a5;
+    --bad:#ff9b9b;
+    --accent-rgb:126,214,224;
+  }
+  *{box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    margin:0;
+    padding:clamp(16px,3vw,40px);
+    font-family:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(110% 80% at 12% 0%,#0b3d52 0%,#062534 48%,#020b11 100%),
+      var(--bg);
+    line-height:1.5;
+  }
+  h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+  p{margin:0}
+  button,input,select,textarea{font:inherit}
+  .hidden{display:none !important}
+  .wrap{max-width:1180px;margin:0 auto}
+
+  /* ---------- Entrada ---------- */
+  .login{
+    min-height:calc(100vh - 2 * clamp(16px,3vw,40px));
+    display:grid;
+    place-items:center;
+  }
+  .login-card{
+    width:100%;
+    max-width:390px;
+    padding:clamp(24px,5vw,38px);
+    border:1px solid var(--line);
+    border-radius:20px;
+    background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+    box-shadow:0 30px 80px -40px rgba(0,0,0,.9);
+    text-align:center;
+  }
+  .login-card .eyebrow{
+    margin:0 0 14px;
+    font-size:.66rem;
+    font-weight:700;
+    letter-spacing:.28em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+  .login-card h1{font-size:1.9rem;margin-bottom:6px}
+  .login-card p.hint{color:var(--muted);font-size:.85rem;margin-bottom:22px}
+  .login-card form{display:grid;gap:12px;text-align:left}
+  .login-card label{font-size:.7rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft)}
+  .login-card input{
+    width:100%;
+    padding:13px 15px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:rgba(0,0,0,.25);
+    color:var(--ink);
+  }
+  .login-card input:focus{outline:2px solid rgba(var(--accent-rgb),.55);outline-offset:2px}
+  .login-msg{min-height:1.2em;font-size:.78rem;color:var(--bad)}
+
+  /* ---------- Botões ---------- */
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:11px 18px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:transparent;
+    color:var(--ink);
+    font-size:.82rem;
+    font-weight:600;
+    cursor:pointer;
+    transition:transform .2s ease,background .2s ease,border-color .2s ease,color .2s ease;
+  }
+  .btn:hover{transform:translateY(-1px);border-color:var(--gold);color:var(--gold)}
+  .btn:disabled{opacity:.6;cursor:progress;transform:none}
+  .btn-gold{
+    border:0;
+    background:linear-gradient(135deg,rgba(255,255,255,.8),var(--gold) 45%,var(--gold-2));
+    color:#04121a;
+  }
+  .btn-gold:hover{color:#04121a}
+
+  /* ---------- Painel ---------- */
+  .top{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:26px;
+  }
+  .top .eyebrow{
+    margin:0 0 8px;
+    font-size:.64rem;
+    font-weight:700;
+    letter-spacing:.26em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+  .top h1{font-size:clamp(1.7rem,4vw,2.6rem)}
+  .top .stamp{color:var(--muted);font-size:.78rem;margin-top:6px}
+  .top-actions{display:flex;flex-wrap:wrap;gap:10px}
+
+  .summary{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:12px;
+    margin-bottom:30px;
+  }
+  .stat{
+    padding:16px 18px;
+    border:1px solid var(--line);
+    border-radius:16px;
+    background:var(--panel);
+  }
+  .stat .n{display:block;font-size:1.7rem;font-weight:600;line-height:1.1}
+  .stat .l{display:block;margin-top:5px;font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .stat.is-dulcenia{border-color:rgba(232,194,122,.5);background:rgba(232,194,122,.09)}
+  .stat.is-dulcenia .n{color:var(--gold)}
+
+  section.panel{
+    margin-bottom:26px;
+    padding:clamp(16px,3vw,24px);
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:var(--panel);
+  }
+  .panel-head{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  .panel-head h2{font-size:1.15rem}
+  .panel-head .count{color:var(--muted);font-size:.78rem}
+  .panel-head select{
+    padding:8px 12px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:rgba(0,0,0,.25);
+    color:var(--ink);
+    font-size:.8rem;
+  }
+  .empty{padding:20px 4px;color:var(--muted);font-size:.9rem;text-align:center}
+
+  /* Respostas */
+  .replies{display:grid;gap:12px}
+  .reply{
+    padding:16px 18px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:rgba(0,0,0,.18);
+  }
+  .reply-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin-bottom:8px}
+  .reply-head strong{font-size:.95rem}
+  .reply-head time{color:var(--muted);font-size:.74rem}
+  .reply p{white-space:pre-wrap;line-height:1.65;color:var(--ink-soft)}
+  .reply audio{display:block;width:100%;margin-top:10px}
+
+  /* Tabelas */
+  .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
+  table{width:100%;border-collapse:collapse;font-size:.84rem;min-width:720px}
+  th,td{padding:11px 13px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{
+    position:sticky;
+    top:0;
+    background:#082936;
+    font-size:.66rem;
+    font-weight:700;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr.is-dulcenia td{background:rgba(232,194,122,.07)}
+  tbody tr.is-dulcenia td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+  td.name{font-weight:600}
+  .badge{
+    display:inline-block;
+    padding:2px 9px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    font-size:.64rem;
+    font-weight:700;
+    letter-spacing:.08em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .badge.gold{border-color:rgba(232,194,122,.55);color:var(--gold);background:rgba(232,194,122,.1)}
+
+  /* Eventos */
+  .events{display:grid;gap:8px}
+  .event{
+    display:grid;
+    grid-template-columns:150px 1fr auto;
+    gap:12px;
+    align-items:baseline;
+    padding:10px 14px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:rgba(0,0,0,.15);
+    font-size:.84rem;
+  }
+  .event time{color:var(--muted);font-size:.75rem}
+  .event .who{color:var(--ink-soft)}
+  .event .what{font-weight:600}
+  .event .what.ok{color:var(--good)}
+  .event .what.bad{color:var(--bad)}
+  .event .detail{grid-column:2 / -1;color:var(--muted);font-size:.73rem;word-break:break-word}
+  .event .detail:empty{display:none}
+
+  .foot{color:var(--muted);font-size:.72rem;text-align:center;margin:30px 0 6px}
+
+  @media (max-width:720px){
+    .event{grid-template-columns:1fr}
+    .event .detail{grid-column:1 / -1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Entrada -->
+  <div class="login" id="login">
+    <div class="login-card">
+      <p class="eyebrow">Dulcénia · 3 de dezembro</p>
+      <h1>Painel privado</h1>
+      <p class="hint">Visitas, códigos, carta, áudio e respostas.</p>
+      <form id="loginForm">
+        <label for="password">Palavra-passe</label>
+        <input id="password" type="password" autocomplete="current-password" required autofocus>
+        <button class="btn btn-gold" type="submit" id="loginBtn">Entrar</button>
+        <p class="login-msg" id="loginMsg" role="status"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Painel -->
+  <div id="dashboard" class="hidden">
+    <header class="top">
+      <div>
+        <p class="eyebrow">Dulcénia · Painel privado</p>
+        <h1>Quem passou por aqui</h1>
+        <p class="stamp" id="stamp">A carregar…</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn" type="button" id="refreshBtn">Atualizar</button>
+        <button class="btn" type="button" id="logoutBtn">Sair</button>
+      </div>
+    </header>
+
+    <div class="summary" id="summary"></div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Respostas</h2>
+        <span class="count" id="repliesCount"></span>
+      </div>
+      <div class="replies" id="replies"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Visitantes</h2>
+        <span class="count" id="visitorsCount"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Entradas</th>
+              <th>Carta</th>
+              <th>Áudio</th>
+              <th>Respostas</th>
+              <th>Primeira visita</th>
+              <th>Última visita</th>
+            </tr>
+          </thead>
+          <tbody id="visitorsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Eventos</h2>
+        <select id="eventFilter" aria-label="Filtrar eventos">
+          <option value="">Todos</option>
+          <option value="visit">Visitas</option>
+          <option value="code_success">Códigos certos</option>
+          <option value="code_fail">Códigos errados</option>
+          <option value="letter_open">Cartas abertas</option>
+          <option value="audio_play">Áudio iniciado</option>
+          <option value="audio_ended">Áudio terminado</option>
+          <option value="reply_sent">Respostas</option>
+        </select>
+      </div>
+      <div class="events" id="events"></div>
+    </section>
+
+    <p class="foot">Página privada. Não partilhar este endereço nem a palavra-passe.</p>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const cfg = window.DULCENIA_CONFIG || {};
+  const BASE = String(cfg.SUPABASE_URL || "").replace(/\/+$/, "");
+  const KEY = String(cfg.SUPABASE_ANON_KEY || "");
+  const STORE = "dulcenia_admin_v1";
+
+  const login = document.getElementById("login");
+  const dashboard = document.getElementById("dashboard");
+  const loginForm = document.getElementById("loginForm");
+  const passwordInput = document.getElementById("password");
+  const loginMsg = document.getElementById("loginMsg");
+  const loginBtn = document.getElementById("loginBtn");
+  const stamp = document.getElementById("stamp");
+  const summary = document.getElementById("summary");
+  const replies = document.getElementById("replies");
+  const repliesCount = document.getElementById("repliesCount");
+  const visitorsBody = document.getElementById("visitorsBody");
+  const visitorsCount = document.getElementById("visitorsCount");
+  const eventsBox = document.getElementById("events");
+  const eventFilter = document.getElementById("eventFilter");
+
+  const LABELS = {
+    visit: "Entrou no site",
+    code_success: "Código certo",
+    code_fail: "Código errado",
+    letter_open: "Abriu a carta",
+    audio_play: "Começou o áudio",
+    audio_pause: "Pausou o áudio",
+    audio_ended: "Ouviu até ao fim",
+    reply_sent: "Enviou uma resposta"
+  };
+
+  let state = null;
+  let currentPassword = "";
+
+  function esc(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[ch]));
+  }
+
+  function date(value) {
+    if (!value) return "—";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString("pt-PT", {
+      day: "2-digit", month: "2-digit", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    });
+  }
+
+  function audioUrl(path) {
+    const clean = String(path || "").trim();
+    if (!clean) return "";
+    const encoded = clean.split("/").map((part) => encodeURIComponent(part)).join("/");
+    return `${BASE}/storage/v1/object/public/respostas/${encoded}`;
+  }
+
+  function detailText(detail) {
+    if (!detail || typeof detail !== "object") return "";
+    return Object.entries(detail)
+      .filter(([, v]) => v !== "" && v != null && v !== false)
+      .map(([k, v]) => `${k}: ${typeof v === "object" ? JSON.stringify(v) : v}`)
+      .join(" · ")
+      .slice(0, 220);
+  }
+
+  function showLogin(message) {
+    dashboard.classList.add("hidden");
+    login.classList.remove("hidden");
+    loginMsg.textContent = message || "";
+    passwordInput.value = "";
+    passwordInput.focus();
+  }
+
+  function showDashboard() {
+    login.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+  }
+
+  async function fetchDashboard(password) {
+    const res = await fetch(`${BASE}/rest/v1/rpc/admin_dashboard`, {
+      method: "POST",
+      headers: {
+        apikey: KEY,
+        Authorization: `Bearer ${KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_password: password })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.message || data.error || "Não foi possível entrar.");
+    }
+    return data;
+  }
+
+  function renderSummary(data) {
+    const s = data.summary || {};
+    const cards = [
+      ["Visitantes", s.visitors, ""],
+      ["Entradas", s.visits, ""],
+      ["Entradas da Dulcénia", s.dulcenia_visits, "is-dulcenia"],
+      ["Códigos certos", s.codes_ok, ""],
+      ["Códigos errados", s.codes_fail, ""],
+      ["Cartas abertas", s.letters, ""],
+      ["Áudio iniciado", s.audio_plays, ""],
+      ["Respostas", s.replies, ""]
+    ];
+    summary.innerHTML = cards.map(([label, value, cls]) =>
+      `<div class="stat ${cls}"><span class="n">${Number(value || 0)}</span><span class="l">${esc(label)}</span></div>`
+    ).join("");
+  }
+
+  function renderReplies(data) {
+    const rows = Array.isArray(data.replies) ? data.replies : [];
+    repliesCount.textContent = rows.length ? `${rows.length} no total` : "";
+    if (!rows.length) {
+      replies.innerHTML = '<p class="empty">Ainda não há respostas.</p>';
+      return;
+    }
+    replies.innerHTML = rows.map((row) => {
+      const src = audioUrl(row.audio_path);
+      const audio = src
+        ? `<audio controls preload="metadata" src="${esc(src)}"></audio>`
+        : "";
+      const message = row.message ? `<p>${esc(row.message)}</p>` : "";
+      return `<article class="reply">
+        <div class="reply-head">
+          <strong>${esc(row.name || "Visitante")}</strong>
+          <time datetime="${esc(row.created_at || "")}">${esc(date(row.created_at))}</time>
+        </div>
+        ${message}${audio}
+      </article>`;
+    }).join("");
+  }
+
+  function renderVisitors(data) {
+    const rows = Array.isArray(data.visitors) ? data.visitors : [];
+    visitorsCount.textContent = rows.length ? `${rows.length} pessoas` : "";
+    if (!rows.length) {
+      visitorsBody.innerHTML = '<tr><td colspan="7"><p class="empty">Ainda não há visitantes.</p></td></tr>';
+      return;
+    }
+    visitorsBody.innerHTML = rows.map((row) => {
+      const isDulcenia = row.role === "dulcenia";
+      return `<tr class="${isDulcenia ? "is-dulcenia" : ""}">
+        <td class="name">${esc(row.name || "Visitante")} ${isDulcenia ? '<span class="badge gold">Dulcénia</span>' : ""}</td>
+        <td>${Number(row.visits || 0)}</td>
+        <td>${Number(row.letters || 0)}</td>
+        <td>${Number(row.audio_plays || 0)}</td>
+        <td>${Number(row.replies || 0)}</td>
+        <td>${esc(date(row.first_seen))}</td>
+        <td>${esc(date(row.last_seen))}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  function renderEvents(data) {
+    const filter = eventFilter.value;
+    const rows = (Array.isArray(data.events) ? data.events : [])
+      .filter((row) => !filter || row.type === filter);
+    if (!rows.length) {
+      eventsBox.innerHTML = '<p class="empty">Sem eventos para este filtro.</p>';
+      return;
+    }
+    eventsBox.innerHTML = rows.map((row) => {
+      const type = String(row.type || "");
+      const cls = type === "code_success" || type === "audio_ended" ? "ok"
+        : type === "code_fail" ? "bad" : "";
+      return `<div class="event">
+        <time datetime="${esc(row.created_at || "")}">${esc(date(row.created_at))}</time>
+        <span class="who">${esc(row.name || "Visitante")} · <span class="what ${cls}">${esc(LABELS[type] || type)}</span></span>
+        <span class="detail">${esc(detailText(row.detail))}</span>
+      </div>`;
+    }).join("");
+  }
+
+  function render(data) {
+    state = data;
+    showDashboard();
+    stamp.textContent = `Atualizado a ${date(data.generated_at || new Date().toISOString())}`;
+    renderSummary(data);
+    renderReplies(data);
+    renderVisitors(data);
+    renderEvents(data);
+  }
+
+  async function load(password) {
+    if (!BASE || !KEY) {
+      throw new Error("Falta configurar o Supabase em config.js.");
+    }
+    loginBtn.disabled = true;
+    loginBtn.textContent = "A entrar…";
+    try {
+      const data = await fetchDashboard(password);
+      currentPassword = password;
+      try { sessionStorage.setItem(STORE, password); } catch { /* ignorar */ }
+      render(data);
+    } finally {
+      loginBtn.disabled = false;
+      loginBtn.textContent = "Entrar";
+    }
+  }
+
+  loginForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    loginMsg.textContent = "";
+    const password = passwordInput.value;
+    if (!password) return;
+    try {
+      await load(password);
+    } catch (error) {
+      sessionStorage.removeItem(STORE);
+      loginMsg.textContent = error.message || "Não foi possível entrar.";
+    }
+  });
+
+  document.getElementById("refreshBtn").addEventListener("click", async () => {
+    if (!currentPassword) return showLogin();
+    try {
+      render(await fetchDashboard(currentPassword));
+    } catch (error) {
+      showLogin(error.message || "A sessão terminou.");
+    }
+  });
+
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    try { sessionStorage.removeItem(STORE); } catch { /* ignorar */ }
+    currentPassword = "";
+    state = null;
+    showLogin("Sessão terminada.");
+  });
+
+  eventFilter.addEventListener("change", () => {
+    if (state) renderEvents(state);
+  });
+
+  let saved = "";
+  try { saved = sessionStorage.getItem(STORE) || ""; } catch { /* ignorar */ }
+  if (saved) {
+    load(saved).catch(() => showLogin(""));
+  } else {
+    showLogin("");
+  }
+})();
+</script>
+</body>
+</html>
