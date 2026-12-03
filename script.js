@@ -2260,27 +2260,31 @@
 
   /* ---------------- Arranque ---------------- */
 
-  /* Porta de entrada: pede o nome, registra a visita e só depois abre. */
-  async function startFromGate() {
-    if (experienceStarted) return;
+  /* Primeiro ecrã: pede o nome, registra a visita e revela a abertura. */
+  async function submitName() {
+    const nameGate = $("#nameGate");
+    if (!nameGate || nameGate.classList.contains("is-open")) return;
     const input = $("#visitorName");
+    const msg = $("#visitorNameMsg");
+    const button = $("#nameContinue");
     if (!input) {
-      beginExperience();
+      revealGate();
       return;
     }
-    const msg = $("#visitorNameMsg");
-    const button = $("#enter");
-    const raw = (input?.value || "").trim().replace(/\s+/g, " ");
+    const raw = (input.value || "").trim().replace(/\s+/g, " ");
 
     if (raw.length < 2) {
       if (msg) msg.textContent = "Escreve o teu nome para entrar.";
-      input?.focus();
+      input.focus();
       return;
     }
     if (msg) msg.textContent = "";
 
     const track = window.DULCENIA_TRACK;
-    if (button) button.disabled = true;
+    if (button) {
+      button.disabled = true;
+      button.textContent = "A entrar…";
+    }
     try {
       if (track?.identify) await track.identify(raw);
       const params = new URLSearchParams(location.search);
@@ -2291,11 +2295,21 @@
         source: params.get("origem") || params.get("utm_source") || params.get("src") || ""
       });
     } catch {
-      /* Mesmo sem registo, a celebração abre. */
+      /* Mesmo sem registo, a abertura aparece. */
     } finally {
-      if (button) button.disabled = false;
+      if (button) {
+        button.disabled = false;
+        button.textContent = "Entrar";
+      }
     }
-    beginExperience();
+    revealGate();
+  }
+
+  function revealGate() {
+    const nameGate = $("#nameGate");
+    nameGate?.classList.add("is-open");
+    nameGate?.setAttribute("aria-hidden", "true");
+    $("#enter")?.focus({ preventScroll: true });
   }
 
   function initGateName() {
@@ -2312,13 +2326,13 @@
     });
     $("#gateName")?.addEventListener("submit", (event) => {
       event.preventDefault();
-      startFromGate();
+      submitName();
     });
   }
 
   function bindEvents() {
     /* Abertura */
-    $("#enter")?.addEventListener("click", startFromGate);
+    $("#enter")?.addEventListener("click", beginExperience);
 
     /* Música */
     $("#sound")?.addEventListener("click", toggleMusic);

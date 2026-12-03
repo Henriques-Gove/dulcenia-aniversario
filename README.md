@@ -36,7 +36,7 @@ python -m http.server 8123 --bind 127.0.0.1
 ```
 
 Abre <http://127.0.0.1:8123/index.html>. Depois de alterares `style.css`,
-`content.js` ou `script.js`, confirma com `?v=22` (ou outro número novo) para
+`content.js` ou `script.js`, confirma com `?v=23` (ou outro número novo) para
 evitar cache.
 
 ---
@@ -44,7 +44,8 @@ evitar cache.
 ## O que já está pronto
 
 - Envelope de cera com animação e abertura cinematográfica.
-- Abertura com **nome do visitante**, para o painel privado saber quem entrou.
+- Primeiro ecrã só para o **nome do visitante**; a fotografia de abertura só
+  aparece depois de a pessoa entrar.
 - “HAPPY BIRTHDAY DULL” escrita letra a letra, com som de teclado.
 - Música automática depois do clique em **Abrir a celebração**, com troca suave
   de faixa a cada 75 segundos.
@@ -136,8 +137,9 @@ novo; evita reutilizar códigos reais.
 
 ## Visitas, painel privado e respostas
 
-O site pergunta o nome a quem entra na abertura. A partir daí regista, sem
-mostrar aviso de privacidade:
+O site abre primeiro num ecrã simples que pede o nome; só depois aparece a
+fotografia de abertura com o botão **Abrir a celebração**. A partir daí regista,
+sem mostrar aviso de privacidade:
 
 - **visitas** — nome, primeira visita, última visita e número de entradas;
 - **tentativas do código** — certas e erradas, com o motivo;
@@ -241,7 +243,7 @@ O site é 100% estático. O serviço já existe em
 
 1. Faz commit e push para o GitHub.
 2. No Render: **Manual Deploy → Deploy latest commit**.
-3. Confirma a versão nova com `?v=22` e `?cb=...`.
+3. Confirma a versão nova com `?v=23` e `?cb=...`.
 4. Se o Render servir cache, espera alguns minutos ou faz novo deploy.
 
 O deploy automático pode não disparar; o clique manual é o caminho seguro.
@@ -269,6 +271,6 @@ O deploy automático pode não disparar; o clique manual é o caminho seguro.
 - [x] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
 - [ ] Correr `supabase/analytics.sql` no Supabase e guardar a palavra-passe
 - [ ] Testar um código e voltar a tentar usá-lo (a segunda tentativa deve falhar)
-- [ ] Confirmar o deploy no Render com `?v=22`
+- [ ] Confirmar o deploy no Render com `?v=23`
 - [ ] Abrir `admin.html`, ver os dados e enviar uma resposta de teste
 - [ ] Testar no telemóvel (iPhone e Android)
