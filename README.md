@@ -33,7 +33,7 @@ python -m http.server 8123 --bind 127.0.0.1
 ```
 
 Abre <http://127.0.0.1:8123/index.html>. Depois de alterares `style.css`,
-`content.js` ou `script.js`, confirma com `?v=19` (ou outro número novo) para
+`content.js` ou `script.js`, confirma com `?v=20` (ou outro número novo) para
 evitar cache.
 
 ---
@@ -162,7 +162,7 @@ O site é 100% estático. O serviço já existe em
 
 1. Faz commit e push para o GitHub.
 2. No Render: **Manual Deploy → Deploy latest commit**.
-3. Confirma a versão nova com `?v=19` e `?cb=...`.
+3. Confirma a versão nova com `?v=20` e `?cb=...`.
 4. Se o Render servir cache, espera alguns minutos ou faz novo deploy.
 
 O deploy automático pode não disparar; o clique manual é o caminho seguro.
@@ -185,5 +185,5 @@ O deploy automático pode não disparar; o clique manual é o caminho seguro.
 - [x] Carta privada em imagem cifrada + chave na base de dados
 - [x] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
 - [ ] Testar um código e voltar a tentar usá-lo (a segunda tentativa deve falhar)
-- [ ] Confirmar o deploy no Render com `?v=19`
+- [ ] Confirmar o deploy no Render com `?v=20`
 - [ ] Testar no telemóvel (iPhone e Android)

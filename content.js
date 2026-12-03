@@ -508,6 +508,11 @@ window.DULCENIA_CONTENT = {
       "Uma mensagem da Candy", "Candy · a amiga"
     ),
     video(
+      "Familia.mp4", "Fm01.jpg",
+      "Uma mensagem da família", "Família · com carinho",
+      { posterPosition: "50% 25%" }
+    ),
+    video(
       "Dulcenia01.mp4", "fotos/01.jpg",
       "Dulcénia a cantar", "Dulcénia · levita"
     ),
