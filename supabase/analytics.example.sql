@@ -12,6 +12,7 @@
 
 create schema if not exists extensions;
 create extension if not exists pgcrypto with schema extensions;
+set search_path = public, extensions;
 
 -- ------------------------------------------------------------
 -- 1. Tabelas
@@ -80,7 +81,7 @@ create or replace function public.register_visitor(
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_name text := left(coalesce(nullif(trim(p_name), ''), 'Visitante'), 60);
@@ -116,7 +117,7 @@ create or replace function public.log_event(
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_type text := left(coalesce(nullif(trim(p_type), ''), 'evento'), 60);
@@ -151,7 +152,7 @@ create or replace function public.submit_reply(
 returns uuid
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_id uuid;
@@ -191,13 +192,13 @@ create or replace function public.admin_dashboard(p_password text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, extensions
 as $$
 declare
   v_ok boolean := false;
   v_result jsonb;
 begin
-  select extensions.crypt(coalesce(p_password, ''), password_hash) = password_hash
+  select crypt(coalesce(p_password, ''), password_hash) = password_hash
   into v_ok
   from public.admin_config
   where id = true;
@@ -306,7 +307,7 @@ with check (bucket_id = 'respostas');
 -- 9. Palavra-passe do painel
 -- ------------------------------------------------------------
 insert into public.admin_config (id, password_hash, updated_at)
-values (true, extensions.crypt('SENHA_FORTE_AQUI', extensions.gen_salt('bf')), now())
+values (true, crypt('SENHA_FORTE_AQUI', gen_salt('bf')), now())
 on conflict (id) do update
   set password_hash = excluded.password_hash,
       updated_at = now();

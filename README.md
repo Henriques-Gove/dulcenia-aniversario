@@ -189,7 +189,7 @@ visitantes (a Dulcénia destacada) e os eventos, com filtro por tipo e botão
 **Atualizar**.
 
 Se mudares a palavra-passe, volta a correr o bloco final do SQL ou altera
-`admin_config` com `extensions.crypt('NOVA_PALAVRA', extensions.gen_salt('bf'))`.
+`admin_config` com `crypt('NOVA_PALAVRA', gen_salt('bf'))`.
 
 ---
 
