@@ -42,6 +42,13 @@ create extension if not exists pgcrypto;
 -- on conflict (id) do update
 --   set title = excluded.title,
 --       body  = excluded.body;
+--
+-- Para juntar uma mensagem de voz, acrescenta uma segunda linha:
+--
+--   aes-gcm:<chave-base64url>
+--   audio:https://.../Áudio%20secreto/ficheiro.mp3
+--
+-- O leitor de áudio só aparece depois de um código válido.
 
 -- ------------------------------------------------------------
 -- 2. Códigos de uso único

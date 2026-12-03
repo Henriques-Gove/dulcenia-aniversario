@@ -33,7 +33,7 @@ python -m http.server 8123 --bind 127.0.0.1
 ```
 
 Abre <http://127.0.0.1:8123/index.html>. Depois de alterares `style.css`,
-`content.js` ou `script.js`, confirma com `?v=20` (ou outro número novo) para
+`content.js` ou `script.js`, confirma com `?v=21` (ou outro número novo) para
 evitar cache.
 
 ---
@@ -96,6 +96,20 @@ where id = true;
    O ficheiro `supabase/carta-imagem.sql` (ignorado pelo Git) contém o bloco
    pronto com a chave real. A imagem cifrada pode ser publicada sem risco: sem
    a chave não é legível.
+
+   Se quiseres juntar uma **mensagem de voz**, acrescenta uma segunda linha ao
+   `body` com o URL do áudio:
+
+```sql
+update public.private_letter
+set body = 'aes-gcm:SUBSTITUI_PELA_CHAVE_PRIVADA' ||
+           E'\naudio:https://.../Áudio%20secreto/ficheiro.mp3'
+where id = true;
+```
+
+   O leitor de áudio só aparece depois de um código válido, porque o URL viaja
+   no `body` e nunca é publicado no repositório. O ficheiro em si continua no
+   bucket público; quem não souber o URL não o encontra.
 
 2. Copia `supabase/codigos-carta-reservada.example.sql` para
    `supabase/codigos-carta-reservada.sql` e preenche a lista de códigos com os
@@ -162,7 +176,7 @@ O site é 100% estático. O serviço já existe em
 
 1. Faz commit e push para o GitHub.
 2. No Render: **Manual Deploy → Deploy latest commit**.
-3. Confirma a versão nova com `?v=20` e `?cb=...`.
+3. Confirma a versão nova com `?v=21` e `?cb=...`.
 4. Se o Render servir cache, espera alguns minutos ou faz novo deploy.
 
 O deploy automático pode não disparar; o clique manual é o caminho seguro.
@@ -185,5 +199,5 @@ O deploy automático pode não disparar; o clique manual é o caminho seguro.
 - [x] Carta privada em imagem cifrada + chave na base de dados
 - [x] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
 - [ ] Testar um código e voltar a tentar usá-lo (a segunda tentativa deve falhar)
-- [ ] Confirmar o deploy no Render com `?v=20`
+- [ ] Confirmar o deploy no Render com `?v=21`
 - [ ] Testar no telemóvel (iPhone e Android)

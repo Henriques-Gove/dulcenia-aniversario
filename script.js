@@ -1071,18 +1071,49 @@
     return crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
   }
 
+  /* O áudio da mensagem também só é revelado depois do código válido:
+     o URL viaja na segunda linha do body, nunca no repositório. */
+  function buildSecretAudio(url) {
+    const src = safeUrl(url);
+    if (!src) return null;
+    const wrap = document.createElement("div");
+    wrap.className = "secret-audio";
+    const label = document.createElement("p");
+    label.className = "secret-audio-label";
+    label.textContent = "Ouvir a mensagem";
+    const audio = document.createElement("audio");
+    audio.controls = true;
+    audio.preload = "metadata";
+    audio.src = src;
+    audio.setAttribute("aria-label", "Mensagem de voz");
+    wrap.append(label, audio);
+    return wrap;
+  }
+
   function openSecretLetter(title, body) {
     const dialog = $("#secretDialog");
     if (!dialog) return;
     $("#secretTitle").textContent = title || "Para ti";
     const target = $("#secretBody");
-    const token = String(body || "").startsWith("aes-gcm:")
-      ? String(body).slice("aes-gcm:".length).trim()
-      : "";
+    const raw = String(body || "");
+    const lines = raw.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const keyLine = lines.find((line) => line.startsWith("aes-gcm:"));
+    const audioLine = lines.find((line) => line.startsWith("audio:"));
+    const token = keyLine ? keyLine.slice("aes-gcm:".length).trim() : "";
+    const audioUrl = audioLine ? audioLine.slice("audio:".length).trim() : "";
+    const textBody = lines
+      .filter((line) => !line.startsWith("aes-gcm:") && !line.startsWith("audio:"))
+      .join("\n");
+
     if (target) {
       target.textContent = "";
+      const player = buildSecretAudio(audioUrl);
+      if (player) target.appendChild(player);
       if (token) {
-        target.innerHTML = '<p class="secret-loading">A revelar a carta manuscrita…</p>';
+        const loading = document.createElement("p");
+        loading.className = "secret-loading";
+        loading.textContent = "A revelar a carta manuscrita…";
+        target.appendChild(loading);
         decryptSecretLetter(token)
           .then((plain) => {
             const url = URL.createObjectURL(new Blob([plain], { type: "image/webp" }));
@@ -1090,15 +1121,19 @@
             img.className = "letter-image secret-letter-image";
             img.alt = title || "Carta manuscrita";
             img.src = url;
-            target.textContent = "";
+            loading.remove();
             target.appendChild(img);
             dialog.addEventListener("close", () => URL.revokeObjectURL(url), { once: true });
           })
           .catch(() => {
-            target.innerHTML = '<p class="secret-error">Não foi possível revelar a imagem da carta. Tenta novamente mais tarde.</p>';
+            loading.className = "secret-error";
+            loading.textContent = "Não foi possível revelar a imagem da carta. Tenta novamente mais tarde.";
           });
-      } else {
-        target.textContent = body || "";
+      } else if (textBody) {
+        const text = document.createElement("p");
+        text.className = "secret-text";
+        text.textContent = textBody;
+        target.appendChild(text);
       }
     }
     dialog.showModal();
