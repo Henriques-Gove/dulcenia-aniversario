@@ -17,7 +17,8 @@ style.css                  temas, galeria, cartas, bolo, QR e responsividade
 script.js                  lógica (fogos, quiz, vídeos, música, carta reservada)
 content.js                 TODO o conteúdo editável
 config.js                  URL + chave pública do Supabase
-assets/                    favicon, poster de vídeo, bolo, árvore e qr-site.png
+assets/                    favicon, poster de vídeo, bolo, árvore, qr-site.png
+                           e carta-reservada.enc (imagem cifrada da carta)
 supabase/
   schema.sql               tabelas, RLS, função de resgate e storage
   codigos-carta-reservada.example.sql  modelo seguro (os códigos reais ficam fora do Git)
@@ -32,7 +33,7 @@ python -m http.server 8123 --bind 127.0.0.1
 ```
 
 Abre <http://127.0.0.1:8123/index.html>. Depois de alterares `style.css`,
-`content.js` ou `script.js`, confirma com `?v=17` (ou outro número novo) para
+`content.js` ou `script.js`, confirma com `?v=18` (ou outro número novo) para
 evitar cache.
 
 ---
@@ -81,15 +82,21 @@ supabase functions deploy open-special-letter --no-verify-jwt
 
 ## Carta reservada e códigos
 
-1. No Table Editor (ou por SQL), insere a carta final em `private_letter`:
+1. A carta reservada é a **imagem manuscrita** guardada cifrada em
+   `assets/carta-reservada.enc`. O campo `body` de `private_letter` guarda
+   apenas a chave de decifração, no formato `aes-gcm:<chave-base64url>`. A
+   imagem só é legível depois de um código válido, porque é a Edge Function
+   que devolve a chave.
 
 ```sql
-insert into public.private_letter (id, title, body)
-values (true, 'A mensagem que estava à tua espera', 'Texto da carta...')
-on conflict (id) do update
-  set title = excluded.title,
-      body  = excluded.body;
+update public.private_letter
+set body = 'aes-gcm:SUBSTITUI_PELA_CHAVE_PRIVADA'
+where id = true;
 ```
+
+   O ficheiro `supabase/carta-imagem.sql` (ignorado pelo Git) contém o bloco
+   pronto com a chave real. A imagem cifrada pode ser publicada sem risco: sem
+   a chave não é legível.
 
 2. Copia `supabase/codigos-carta-reservada.example.sql` para
    `supabase/codigos-carta-reservada.sql` e preenche a lista de códigos com os
@@ -156,7 +163,7 @@ O site é 100% estático. O serviço já existe em
 
 1. Faz commit e push para o GitHub.
 2. No Render: **Manual Deploy → Deploy latest commit**.
-3. Confirma a versão nova com `?v=17` e `?cb=...`.
+3. Confirma a versão nova com `?v=18` e `?cb=...`.
 4. Se o Render servir cache, espera alguns minutos ou faz novo deploy.
 
 O deploy automático pode não disparar; o clique manual é o caminho seguro.
@@ -176,8 +183,8 @@ O deploy automático pode não disparar; o clique manual é o caminho seguro.
 
 - [x] Conteúdo, galeria, quiz, árvore, temas e QR no site
 - [x] Edge Function `open-special-letter` publicada
-- [ ] Carta privada inserida em `private_letter`
-- [ ] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
+- [x] Carta privada em imagem cifrada + chave na base de dados
+- [x] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
 - [ ] Testar um código e voltar a tentar usá-lo (a segunda tentativa deve falhar)
-- [ ] Confirmar o deploy no Render com `?v=17`
+- [ ] Confirmar o deploy no Render com `?v=18`
 - [ ] Testar no telemóvel (iPhone e Android)

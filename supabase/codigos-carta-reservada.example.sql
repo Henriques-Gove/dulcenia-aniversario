@@ -24,18 +24,20 @@ create extension if not exists pgcrypto;
 -- ------------------------------------------------------------
 -- 1. Carta privada (uma única linha)
 -- ------------------------------------------------------------
--- Substitui o corpo pelo texto definitivo da carta reservada.
--- Podes editar diretamente no Table Editor do Supabase ou com:
+-- A carta reservada é a imagem manuscrita em
+-- assets/carta-reservada.enc, guardada cifrada com AES-GCM.
+-- O campo body guarda apenas a chave, no formato:
+--
+--   aes-gcm:<chave-base64url>
+--
+-- A chave nunca é publicada no repositório. A Edge Function só a
+-- devolve depois de validar um código de uso único. Exemplo:
 --
 -- insert into public.private_letter (id, title, body)
 -- values (
 --   true,
 --   'A mensagem que estava à tua espera',
---   'Querida Dulcénia,
-
---   o texto da carta reservada fica aqui.
-
---   — [o teu nome]'
+--   'aes-gcm:SUBSTITUI_PELA_CHAVE_PRIVADA'
 -- )
 -- on conflict (id) do update
 --   set title = excluded.title,

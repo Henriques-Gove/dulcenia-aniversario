@@ -370,9 +370,10 @@
   }
 
   function galleryCard(photo, index) {
+    const position = photo.position ? ` style="object-position:${esc(photo.position)}"` : "";
     return `
       <figure tabindex="0" role="button" aria-label="Abrir fotografia ${index + 1}" data-photo="${index}" data-reveal>
-        <img src="${esc(photo.src)}" alt="${esc(photo.caption || "Fotografia")}" loading="lazy" decoding="async">
+        <img src="${esc(photo.src)}" alt="${esc(photo.caption || "Fotografia")}" loading="lazy" decoding="async"${position}>
         ${photo.caption ? `<figcaption>${esc(photo.caption)}</figcaption>` : ""}
       </figure>`;
   }
@@ -442,6 +443,7 @@
     if (img) {
       img.src = photo.src;
       img.alt = photo.caption || "Fotografia";
+      img.style.objectPosition = photo.position || "";
     }
     if (cap) cap.textContent = photo.caption || "";
     if (count) count.textContent = `${lightboxIndex + 1} / ${photos.length}`;
@@ -488,6 +490,7 @@
       <article class="card video-card" data-reveal>
         <div class="media">
           <img src="${esc(item.poster || "assets/video-poster.svg")}" alt="" loading="lazy"
+               ${item.posterPosition ? `style="object-position:${esc(item.posterPosition)}"` : ""}
                onerror="this.onerror=null;this.src='assets/video-poster.svg'">
           <button class="play" type="button"
                   data-video="${esc(item.url)}"
@@ -506,6 +509,7 @@
   let currentVideoUrl = "";
   let lastPlayerTouch = 0;
   let videoResumeTimer = 0;
+  let fsResumeUntil = 0;
 
   function openVideo(button) {
     const player = $("#videoPlayer");
@@ -546,6 +550,75 @@
     else player.addEventListener("loadedmetadata", begin, { once: true });
   }
 
+  /* O botão nativo de ecrã inteiro pausa o vídeo em alguns telemóveis.
+     Usamos um botão próprio e, quando o ecrã inteiro abre, retomamos. */
+  function videoFullscreenLabel() {
+    const button = $("#videoFullscreen");
+    if (!button) return;
+    const dialog = $("#videoDialog");
+    const active = document.fullscreenElement ||
+      $("#videoPlayer")?.webkitDisplayingFullscreen ||
+      dialog?.classList.contains("cinema");
+    button.textContent = active ? "Sair do ecrã inteiro" : "Ecrã inteiro";
+  }
+
+  function enterVideoCinema() {
+    const dialog = $("#videoDialog");
+    if (!dialog) return;
+    dialog.classList.add("cinema");
+    videoFullscreenLabel();
+    const player = $("#videoPlayer");
+    if (player && player.paused && !player.ended) player.play().catch(() => {});
+  }
+
+  let fullscreenFallbackTimer = 0;
+
+  function toggleVideoFullscreen() {
+    const player = $("#videoPlayer");
+    const dialog = $("#videoDialog");
+    if (!player || !dialog) return;
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    if (dialog.classList.contains("cinema")) {
+      clearTimeout(fullscreenFallbackTimer);
+      dialog.classList.remove("cinema");
+      videoFullscreenLabel();
+      return;
+    }
+
+    /* iPhone/iPad: o vídeo usa o controlo nativo do sistema. */
+    if (typeof player.webkitEnterFullscreen === "function" && !player.requestFullscreen) {
+      player.webkitEnterFullscreen();
+      return;
+    }
+
+    const request = player.requestFullscreen?.() || player.webkitRequestFullscreen?.();
+    if (!request) {
+      enterVideoCinema();
+      return;
+    }
+    if (request.catch) request.catch(() => enterVideoCinema());
+    clearTimeout(fullscreenFallbackTimer);
+    fullscreenFallbackTimer = setTimeout(() => {
+      if (!document.fullscreenElement) enterVideoCinema();
+    }, 700);
+  }
+
+  function resumeAfterFullscreen() {
+    fsResumeUntil = Date.now() + 2500;
+    const dialog = $("#videoDialog");
+    if (document.fullscreenElement) dialog?.classList.remove("cinema");
+    videoFullscreenLabel();
+    const player = $("#videoPlayer");
+    if (!dialog?.open || !player || player.ended) return;
+    setTimeout(() => {
+      if (dialog.open && player.paused && !player.ended) player.play().catch(() => {});
+    }, 140);
+  }
+
   /* ---------------- Cartas ---------------- */
   let letterData = [];
 
@@ -571,7 +644,13 @@
 
     host.innerHTML = letterData.map((letter, i) => `
       <article class="card" data-reveal>
-        <div class="envelope" aria-hidden="true">✉</div>
+        ${letter.thumb
+          ? `<div class="media letter-media">
+               <img src="${esc(letter.thumb)}" alt="${esc(letter.title || "Carta")}" loading="lazy"
+                    ${letter.thumbPosition ? `style="object-position:${esc(letter.thumbPosition)}"` : ""}
+                    onerror="this.style.display='none'">
+             </div>`
+          : `<div class="envelope" aria-hidden="true">✉</div>`}
         <h3>${esc(letter.title)}</h3>
         ${letter.author ? `<p>De: ${esc(letter.author)}</p>` : ""}
         <button class="btn btn-ghost" type="button" data-letter="${i}">Abrir carta</button>
@@ -962,12 +1041,66 @@
     });
   }
 
+  /* A carta reservada é uma imagem manuscrita guardada cifrada.
+     A chave (AES-GCM) só é devolvida pela Edge Function depois de um
+     código válido, por isso a imagem nunca fica legível no repositório. */
+  function base64UrlToBytes(value) {
+    const text = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+    const padded = text + "=".repeat((4 - (text.length % 4)) % 4);
+    const binary = atob(padded);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return bytes;
+  }
+
+  async function decryptSecretLetter(token) {
+    if (!window.crypto?.subtle) throw new Error("Este navegador não consegue revelar a imagem.");
+    const key = await crypto.subtle.importKey(
+      "raw",
+      base64UrlToBytes(token),
+      { name: "AES-GCM" },
+      false,
+      ["decrypt"]
+    );
+    const res = await fetch("assets/carta-reservada.enc", { cache: "no-store" });
+    if (!res.ok) throw new Error("Imagem indisponível.");
+    const packed = new Uint8Array(await res.arrayBuffer());
+    if (packed.length < 29) throw new Error("Imagem inválida.");
+    const iv = packed.slice(0, 12);
+    const data = packed.slice(12);
+    return crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
+  }
+
   function openSecretLetter(title, body) {
     const dialog = $("#secretDialog");
     if (!dialog) return;
     $("#secretTitle").textContent = title || "Para ti";
     const target = $("#secretBody");
-    if (target) target.textContent = body || "";
+    const token = String(body || "").startsWith("aes-gcm:")
+      ? String(body).slice("aes-gcm:".length).trim()
+      : "";
+    if (target) {
+      target.textContent = "";
+      if (token) {
+        target.innerHTML = '<p class="secret-loading">A revelar a carta manuscrita…</p>';
+        decryptSecretLetter(token)
+          .then((plain) => {
+            const url = URL.createObjectURL(new Blob([plain], { type: "image/webp" }));
+            const img = new Image();
+            img.className = "letter-image secret-letter-image";
+            img.alt = title || "Carta manuscrita";
+            img.src = url;
+            target.textContent = "";
+            target.appendChild(img);
+            dialog.addEventListener("close", () => URL.revokeObjectURL(url), { once: true });
+          })
+          .catch(() => {
+            target.innerHTML = '<p class="secret-error">Não foi possível revelar a imagem da carta. Tenta novamente mais tarde.</p>';
+          });
+      } else {
+        target.textContent = body || "";
+      }
+    }
     dialog.showModal();
     FX.celebrate();
     FX.confetti(140);
@@ -1972,6 +2105,11 @@
       if (currentVideoUrl) downloadFile(currentVideoUrl, "dulcenia-video");
     });
 
+    /* Ecrã inteiro sem interromper a reprodução. */
+    $("#videoFullscreen")?.addEventListener("click", toggleVideoFullscreen);
+    document.addEventListener("fullscreenchange", resumeAfterFullscreen);
+    document.addEventListener("webkitfullscreenchange", resumeAfterFullscreen);
+
     /* Diálogos */
     $$("dialog").forEach((dialog) => {
       dialog.addEventListener("click", (event) => {
@@ -1981,11 +2119,15 @@
         if (dialog.id === "videoDialog") {
           const player = $("#videoPlayer");
           clearTimeout(videoResumeTimer);
+          if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+          dialog.classList.remove("cinema");
           if (player) {
             player.pause();
             player.removeAttribute("src");
             player.load();
           }
+          fsResumeUntil = 0;
+          videoFullscreenLabel();
           /* Retoma a música se estava a tocar antes do vídeo. */
           if (resumeMusicAfterVideo) {
             resumeMusicAfterVideo = false;
@@ -2004,15 +2146,18 @@
       player.addEventListener("pause", () => {
         const dialog = $("#videoDialog");
         if (!dialog?.open || player.ended) return;
-        if (Date.now() - lastPlayerTouch < 1200) return;
+        const enteringFullscreen = Date.now() < fsResumeUntil;
+        if (!enteringFullscreen && Date.now() - lastPlayerTouch < 1200) return;
         clearTimeout(videoResumeTimer);
         videoResumeTimer = setTimeout(() => {
           if (dialog.open && player.paused && !player.ended) player.play().catch(() => {});
-        }, 650);
+        }, enteringFullscreen ? 180 : 650);
       });
       player.addEventListener("stalled", () => {
         if (!player.paused) player.play().catch(() => {});
       });
+      player.addEventListener("webkitbeginfullscreen", resumeAfterFullscreen);
+      player.addEventListener("webkitendfullscreen", resumeAfterFullscreen);
     }
     $$("[data-close]").forEach((button) => {
       button.addEventListener("click", () => button.closest("dialog")?.close());

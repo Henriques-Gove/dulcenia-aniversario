@@ -10,9 +10,10 @@
 
 const MEDIA = "https://uneeyjvzyyvyqnxzwgka.supabase.co/storage/v1/object/public/dulcenia-media/";
 
-const foto = (ficheiro, legenda) => ({
+const foto = (ficheiro, legenda, extra = {}) => ({
   src: MEDIA + ficheiro,
-  caption: legenda
+  caption: legenda,
+  ...extra
 });
 
 const video = (ficheiro, miniatura, titulo, autor, extra = {}) => ({
@@ -137,7 +138,7 @@ window.DULCENIA_CONTENT = {
         foto("fotos/03Cd.jpg", "Com a Candy"),
         foto("fotos/04Cd.jpg", "Rir com a Candy"),
         foto("fotos/Lr01.jpg", "Com a Lourena"),
-        foto("videos/Michelle.jpg", "Com a Michelle")
+        foto("videos/Michelle.jpg", "Com a Michelle", { position: "50% 0%" })
       ],
       /* Para ativar a entrada automática de fotografias futuras, acrescenta
          aqui ficheiros que já existam no bucket. Por omissão fica vazio para
@@ -167,6 +168,9 @@ window.DULCENIA_CONTENT = {
       title: "Carta da Larissa",
       author: "Larissa",
       image: MEDIA + "cartas/Carta%20da%20Larissa.jpg",
+      /* Miniatura da carta: Larissa com a Dulcénia. */
+      thumb: MEDIA + "fotos/14.jpg",
+      thumbPosition: "50% 30%",
       body: ""
     }
   ],
@@ -487,7 +491,8 @@ window.DULCENIA_CONTENT = {
   videoList: [
     video(
       "Michelle.mp4", "videos/Michelle.jpg",
-      "Uma mensagem da Michelle", "Michelle · a amiga"
+      "Uma mensagem da Michelle", "Michelle · a amiga",
+      { posterPosition: "50% 0%" }
     ),
     video(
       "Lourena.mp4", "videos/Lourena.jpg",

@@ -3,3 +3,5 @@ Thumbs.db
 .DS_Store
 *.log
 supabase/codigos-carta-reservada.sql
+supabase/carta-reservada.txt
+supabase/carta-imagem.sql
