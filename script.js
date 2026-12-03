@@ -2264,6 +2264,10 @@
   async function startFromGate() {
     if (experienceStarted) return;
     const input = $("#visitorName");
+    if (!input) {
+      beginExperience();
+      return;
+    }
     const msg = $("#visitorNameMsg");
     const button = $("#enter");
     const raw = (input?.value || "").trim().replace(/\s+/g, " ");

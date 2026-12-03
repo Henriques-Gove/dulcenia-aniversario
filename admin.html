@@ -180,6 +180,8 @@
   .reply-head time{color:var(--muted);font-size:.74rem}
   .reply p{white-space:pre-wrap;line-height:1.65;color:var(--ink-soft)}
   .reply audio{display:block;width:100%;margin-top:10px}
+  .reply-link{display:inline-block;margin-top:10px;font-size:.74rem;font-weight:600;color:var(--gold);text-decoration:none}
+  .reply-link:hover{text-decoration:underline}
 
   /* Tabelas */
   .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
@@ -455,7 +457,8 @@
     replies.innerHTML = rows.map((row) => {
       const src = audioUrl(row.audio_path);
       const audio = src
-        ? `<audio controls preload="metadata" src="${esc(src)}"></audio>`
+        ? `<audio controls preload="metadata" src="${esc(src)}"></audio>
+           <a class="reply-link" href="${esc(src)}" target="_blank" rel="noopener" download>Descarregar áudio</a>`
         : "";
       const message = row.message ? `<p>${esc(row.message)}</p>` : "";
       return `<article class="reply">
