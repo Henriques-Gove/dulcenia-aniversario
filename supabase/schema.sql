@@ -179,7 +179,7 @@ on conflict (id) do nothing;
 --
 -- Carta de convidado:
 -- insert into public.letters (title, author, body, sort_order)
--- values ('Para a Dulcénia', 'Erick', 'Texto da carta...', 1);
+-- values ('Para a Dulcénia', 'Família', 'Texto da carta...', 1);
 --
 -- Mensagem de voz:
 -- insert into public.site_settings (setting_key, setting_value)

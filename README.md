@@ -1,65 +1,75 @@
 # Dulcénia · Uma celebração (v3)
 
-Experiência de aniversário feita do zero: um convite com suspense, abertura
-cinematográfica com fogos e “HAPPY BIRTHDAY DULL” escrito letra a letra, linha
-do tempo, galeria, vídeos, cartas, versículos, quiz com avanço automático, árvore
-dos desejos iluminada, carta reservada com código de uso único e um finale em que
-ela sopra as velas e o site se acende em azul-claro.
+Site de aniversário estático, feito à mão em HTML, CSS e JavaScript, sem build.
+Inclui envelope com suspense, abertura cinematográfica, música contínua, história
+na voz das amigas, galeria em secções, vídeos, cartas, versículos, quiz bíblico,
+árvore dos desejos, mensagem codificada de uso único, bolo interativo, temas e QR.
 
-Sem frameworks, sem build. Só HTML, CSS e JavaScript.
+Produção: <https://dulcenia-aniversario.onrender.com>
 
 ---
 
 ## Estrutura
 
 ```
-index.html
-style.css
-script.js        motores (fogos, quiz, árvore, velas, dados)
-content.js       TODO o texto que podes editar
-config.js        URL + chave anon do Supabase
-assets/          fotos de exemplo, favicon, poster de vídeo, bolo.jpg e arvore-mask.png
+index.html                 estrutura e textos fixos da página
+style.css                  temas, galeria, cartas, bolo, QR e responsividade
+script.js                  lógica (fogos, quiz, vídeos, música, carta reservada)
+content.js                 TODO o conteúdo editável
+config.js                  URL + chave pública do Supabase
+assets/                    favicon, poster de vídeo, bolo, árvore e qr-site.png
 supabase/
-  schema.sql
+  schema.sql               tabelas, RLS, função de resgate e storage
+  codigos-carta-reservada.example.sql  modelo seguro (os códigos reais ficam fora do Git)
   functions/open-special-letter/index.ts
+render.yaml
 ```
 
-## Modo demonstração
+## Ver localmente
 
-Enquanto `config.js` tiver os valores por preencher, o site funciona na mesma:
-fotos de exemplo, uma carta local e o quiz/árvore/versículos. Só a carta
-reservada e os vídeos reais precisam do Supabase.
+```bash
+python -m http.server 8123 --bind 127.0.0.1
+```
 
-Para ver localmente, basta abrir `index.html` no browser. (Se o browser bloquear
-o `fetch`, usa um servidor local: `python -m http.server 8080`.)
+Abre <http://127.0.0.1:8123/index.html>. Depois de alterares `style.css`,
+`content.js` ou `script.js`, confirma com `?v=17` (ou outro número novo) para
+evitar cache.
 
 ---
 
-## 1. Configurar o Supabase
+## O que já está pronto
 
-1. Cria um projeto em [supabase.com](https://supabase.com).
-2. **SQL Editor** → cola e corre `supabase/schema.sql`.
-   O schema já inclui os `GRANT` para o role `anon` — sem eles o site recebe
-   `401 permission denied` mesmo com RLS configurado.
-3. **Project Settings → API**:
-   - `Project URL` → `SUPABASE_URL` em `config.js`
-   - `anon public` → `SUPABASE_ANON_KEY` em `config.js`
+- Envelope de cera com animação e abertura cinematográfica.
+- “HAPPY BIRTHDAY DULL” escrita letra a letra, com som de teclado.
+- Música automática depois do clique em **Abrir a celebração**, com troca suave
+  de faixa a cada 75 segundos.
+- Galeria em três secções: Dulcénia, Dulcénia com as amigas e família.
+- Fotografias com lightbox e download; vídeos com miniatura da dona e download.
+- Carta pública da Larissa como imagem.
+- Nove versículos, quiz com 106 perguntas (12 por jogo), 15 desejos e 15 folhas.
+- Mensagem codificada com códigos de uso único, suspense com emojis/fogos e
+  proteção básica contra cópia/impressão.
+- Bolo com botão **Pressione aqui**.
+- Temas **Noite estrelada**, **De dia** e **Visão noturna**.
+- Agradecimento final assinado “— Administrador”.
+- QR code para o site em `assets/qr-site.png`.
 
-> A chave `service_role` **nunca** entra no site nem no GitHub.
+---
 
-## 2. Publicar a Edge Function
+## Supabase
 
-### Pelo dashboard (sem CLI — mais simples)
+Projeto já configurado em `config.js` com a chave **publishable** (pública por
+desenho). A `service_role` **nunca** entra no site, no GitHub ou neste README.
 
-1. **Edge Functions** → **Deploy a new function** → **Via Editor**.
-2. Nome: `open-special-letter`.
-3. Cola o conteúdo de `supabase/functions/open-special-letter/index.ts`.
-4. Nas definições da função, **desliga “Verify JWT”**.
-   A função autentica pelo **código de uso único**, não por JWT — e as
-   *publishable keys* novas (`sb_publishable_...`) não são JWTs.
-5. **Deploy**.
+Se precisares de recriar a base:
 
-### Pela CLI
+1. **SQL Editor** → corre `supabase/schema.sql`.
+2. **Storage** → bucket público `dulcenia-media` com as pastas `fotos/`,
+   `videos/`, `audio/` e `cartas/`.
+3. **Edge Functions** → publica `open-special-letter` e desliga **Verify JWT**
+   (a autenticação é feita pelo código de uso único).
+
+Pela CLI:
 
 ```bash
 supabase login
@@ -67,139 +77,107 @@ supabase link --project-ref uneeyjvzyyvyqnxzwgka
 supabase functions deploy open-special-letter --no-verify-jwt
 ```
 
-O Supabase injeta automaticamente `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`.
+---
 
-> A função é pública de propósito: qualquer pessoa pode *tentar* um código, mas
-> só abre a carta quem tiver um código válido e ainda não usado. Usa códigos com
-> pelo menos 12 caracteres para tornar a força bruta inviável.
+## Carta reservada e códigos
 
-## 3. Carregar conteúdo
-
-**Storage → bucket `dulcenia-media`** (público). Cria pastas `fotos/`, `videos/`,
-`audio/` e faz upload. Copia o URL público de cada ficheiro.
-
-Depois, no SQL Editor:
-
-```sql
--- Fotos (a ordem define a galeria)
-insert into public.media (kind, title, url, caption, sort_order) values
-  ('photo', 'Um dia que ficou', 'https://.../fotos/01.jpg', 'Um dia que ficou', 1),
-  ('photo', 'Luz de domingo',  'https://.../fotos/02.jpg', 'Luz de domingo', 2);
-
--- Vídeos
-insert into public.media (kind, title, author, url, poster_url, sort_order) values
-  ('video', 'Parabéns, Dulcénia', 'Família',
-   'https://.../videos/familia.mp4', 'https://.../videos/familia.jpg', 1);
-
--- Cartas dos convidados
-insert into public.letters (title, author, body, sort_order) values
-  ('Para a Dulcénia', 'Erick', 'Texto da carta...', 1);
-
--- Mensagem de voz do finale
-insert into public.site_settings (setting_key, setting_value) values
-  ('voice_message', 'https://.../audio/voz.mp3')
-on conflict (setting_key) do update set setting_value = excluded.setting_value;
-
--- Lista de músicas (toca em rodízio; começa numa diferente a cada visita)
-insert into public.site_settings (setting_key, setting_value) values
-  ('music_playlist', '["https://.../audio/Raridade.mp3", "https://.../audio/outra.mp3"]')
-on conflict (setting_key) do update set setting_value = excluded.setting_value;
-```
-
-> A lista `music_playlist` precisa da política de leitura atualizada em
-> `supabase/schema.sql` (setting_key in ('voice_message','music_url','music_playlist')).
-
-## 4. Carta reservada
-
-1. Insere a carta (uma única linha):
+1. No Table Editor (ou por SQL), insere a carta final em `private_letter`:
 
 ```sql
 insert into public.private_letter (id, title, body)
-values (true, 'A carta reservada', 'Texto privado...')
-on conflict (id) do update set title = excluded.title, body = excluded.body;
+values (true, 'A mensagem que estava à tua espera', 'Texto da carta...')
+on conflict (id) do update
+  set title = excluded.title,
+      body  = excluded.body;
 ```
 
-2. Cria um código por pessoa, no SQL Editor privado:
+2. Copia `supabase/codigos-carta-reservada.example.sql` para
+   `supabase/codigos-carta-reservada.sql` e preenche a lista de códigos com os
+   valores reais. Esse ficheiro local está no `.gitignore` e **não** deve ser
+   enviado para o GitHub.
 
-```sql
-insert into public.one_time_codes (code_hash)
-values (crypt(upper('DULCENIA-2026'), gen_salt('bf')));
-```
+Os códigos reais ficam guardados apenas no teu computador e no Supabase. O
+repositório público nunca os contém.
 
-3. Testa o código no site e tenta reutilizá-lo — a segunda tentativa tem de falhar.
+Regra importante: no site, códigos com menos de 8 caracteres recebem
+automaticamente o sufixo `-DULCENIA`. O SQL usa exatamente a mesma regra, por
+isso a pessoa escreve o código curto e ele é normalizado antes de ser comparado.
 
-> Não guardes códigos reais no GitHub. Cada código abre a carta uma vez e fica
-> marcado como usado na base de dados.
-
-## 5. Publicar no Render
-
-O site é 100% estático: não precisa de build nem de servidor.
-
-1. Cria um repositório no GitHub (pode ser privado) e envia esta pasta para lá.
-2. No Render: **New → Static Site** e liga o repositório.
-3. Preenche:
-   - **Build Command:** *(vazio)*
-   - **Publish Directory:** `.`
-   - **Root Directory:** *(vazio)*
-4. **Create Static Site**. Em poucos minutos fica online num endereço
-   `https://<nome>.onrender.com`.
-
-O ficheiro `render.yaml` já traz esta configuração, por isso também podes usar
-**New → Blueprint** e escolher o repositório.
-
-Cada `push` para o GitHub atualiza o site. Depois de cada alteração, sobe o
-número da versão nos links (`style.css?v=16`, `script.js?v=16`) para o browser
-não mostrar a versão antiga.
+Cada código abre a mensagem uma única vez. Para testar outra vez, cria um código
+novo; evita reutilizar códigos reais.
 
 ---
 
-## Personalizar
+## Música
 
-Tudo o que é texto está em **`content.js`**:
+A lista está em `content.js` → `music.playlist`:
+
+- `Congratulations` — Ada Ehi
+- `Goodness of God` — CeCe Winans
+- `Favor de Deus` — Emylie Rodrigues
+- `Infinitamente Mais` (começa a meio)
+- `Raridade`
+
+O site baralha a ordem a cada visita, faz fade ao mudar de faixa e começa
+`Infinitamente Mais` a 50%. A regra `startAtRules` também faz `I Love Lord`
+começar a meio **quando o ficheiro for carregado** no bucket `audio` e
+adicionado à lista.
+
+---
+
+## Editar conteúdo
+
+Tudo o que é texto está em `content.js`:
 
 | Chave | O que muda |
 | --- | --- |
-| `intro` | bilhete manuscrito da abertura |
-| `timeline` | capítulos da história |
-| `photos` | fotos usadas se o Supabase estiver vazio |
-| `photosExtra` | fotos novas que ainda não estão na tabela `media` (ex.: Paula e Candy) |
-| `letters` | cartas de demonstração; também aceita `image` para mostrar uma carta fotografada |
+| `intro` | bilhete de abertura, na voz das amigas |
+| `timeline` | capítulos da história, incluindo “E agora, este dia” |
+| `photoGroups` | secções da galeria e fotografias (com `probe` para ficheiros futuros) |
+| `letters` | cartas públicas (só a carta-imagem da Larissa) |
 | `verses` | mural de versículos |
-| `quiz` | perguntas, opções, resposta correta (`answer` = índice) |
-| `wishes` | os 12 desejos da árvore (`color` da folha e `ink` do texto) |
-| `finale` | mensagem final e URL da voz |
+| `quiz` | 106 perguntas, 4 opções e `perGame: 12` |
+| `wishes` | 15 desejos, com `color` da folha e `ink` do texto |
+| `videoList` | vídeos, miniaturas e `trimStart` |
+| `music` | playlist e regras de início |
+| `finale` | mensagem final, agradecimento e voz |
 
-Cores: variáveis no topo de `style.css` (`--gold`, `--bg`, etc.).
-Música: a lista vem de `content.js` → `music.playlist` (links das músicas). O site
-toca-as por ordem aleatória e troca sozinho a cada 75 segundos (ou quando a música
-acaba), com uma descida e subida de volume suave para a troca não ser brusca. Se a
-lista estiver vazia, usa `site_settings.music_playlist` e depois
-`site_settings.music_url`.
+Nomes de ficheiros: `Mj` = Michelle, `Lr` = Lourena, `Fm` = família.
+As fotografias opcionais entram na galeria através do campo `probe` de cada
+secção; por omissão está vazio para não gerar pedidos ao Storage. Acrescenta aí
+os ficheiros que já tenhas carregado.
 
-A árvore já traz os desejos da Mãe, Pai, Larissa, Paula, Lourena, Michelle e Candy,
-além de Saúde, Paz, Fé, Gratidão e Luz. As folhas estão espalhadas pela copa e
-acendem luzes e estrelas de várias cores. Ao tocar numa folha, aparece só o nome
-(por exemplo “Amiga Larissa”) e a mensagem — sem contadores.
+---
 
-A carta da Larissa já está em `letters` como imagem
-(`.../cartas/Carta da Larissa.jpg`). As fotos `02Pa.jpg`, `03Pa.jpg`, `01Cd.jpg`,
-`02Cd.jpg`, `03Cd.jpg` e `04Cd.jpg` estão em `photosExtra`, por isso aparecem na
-galeria mesmo antes de serem inseridas na tabela `media`.
+## Publicar no Render
 
-## Segurança
+O site é 100% estático. O serviço já existe em
+<https://dulcenia-aniversario.onrender.com>.
 
-- `anon key` é pública; a proteção real está nas políticas RLS e na Edge Function.
+1. Faz commit e push para o GitHub.
+2. No Render: **Manual Deploy → Deploy latest commit**.
+3. Confirma a versão nova com `?v=17` e `?cb=...`.
+4. Se o Render servir cache, espera alguns minutos ou faz novo deploy.
+
+O deploy automático pode não disparar; o clique manual é o caminho seguro.
+
+---
+
+## Segurança e limitações
+
+- A chave publishable é pública; as regras estão no RLS e na Edge Function.
 - `private_letter` e `one_time_codes` não têm leitura pública.
-- A função SQL consome o código numa atualização atómica (`for update skip locked`).
-- Um código usado não volta a funcionar, mas não impede capturas de ecrã depois de aberta.
+- A função SQL consome o código de forma atómica e impede reutilização.
+- A proteção contra cópia/impressão da mensagem é uma mitigação: nenhum site
+  consegue impedir totalmente capturas de ecrã ou gravação.
+- `fotos/02.jpg` está inválida e é escondida automaticamente.
 
 ## Checklist antes de partilhar
 
-- [ ] `config.js` com URL e anon key reais
-- [ ] `schema.sql` executado
-- [ ] Edge Function publicada
-- [ ] Fotos, vídeos, cartas e voz carregados
-- [ ] Carta privada e pelo menos um código criados
+- [x] Conteúdo, galeria, quiz, árvore, temas e QR no site
+- [x] Edge Function `open-special-letter` publicada
+- [ ] Carta privada inserida em `private_letter`
+- [ ] Copiar o exemplo para `codigos-carta-reservada.sql`, preencher os códigos e executar
+- [ ] Testar um código e voltar a tentar usá-lo (a segunda tentativa deve falhar)
+- [ ] Confirmar o deploy no Render com `?v=17`
 - [ ] Testar no telemóvel (iPhone e Android)
-- [ ] Testar um código duas vezes (segunda deve falhar)
-- [ ] Trocar as fotos de exemplo `assets/foto-*.svg` pelas reais

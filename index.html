@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="locked">
 <noscript><style>.gate{display:none!important}body{overflow:auto!important}</style></noscript>
@@ -221,7 +221,17 @@
     <a href="#quiz">Quiz</a>
     <a href="#final">Final</a>
   </nav>
-  <button class="sound" id="sound" type="button" aria-pressed="true" aria-label="Ligar ou desligar música">♪</button>
+  <div class="top-actions">
+    <button class="sound" id="sound" type="button" aria-pressed="true" aria-label="Ligar ou desligar música">♪</button>
+    <div class="theme-picker">
+      <button class="sound" id="themeBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Mudar de tema">◐</button>
+      <div class="theme-menu" id="themeMenu" hidden role="menu" aria-label="Temas">
+        <button type="button" data-theme-opt="night" role="menuitem" aria-pressed="true">🌙 Noite estrelada</button>
+        <button type="button" data-theme-opt="day" role="menuitem" aria-pressed="false">☀️ De dia</button>
+        <button type="button" data-theme-opt="vision" role="menuitem" aria-pressed="false">🌌 Visão noturna</button>
+      </div>
+    </div>
+  </div>
 </header>
 
 <main>
@@ -255,9 +265,9 @@
   <section id="historia">
     <div class="wrap">
       <div class="sec-head" data-reveal>
-        <p class="eyebrow">A NOSSA HISTÓRIA</p>
-        <h2>Momentos que nos<br><em>trouxeram até aqui</em></h2>
-        <p class="sec-sub">Cada capítulo é uma página. Percorre-a devagar.</p>
+        <p class="eyebrow">A HISTÓRIA DELA</p>
+        <h2>A vida que nos<br><em>ensinou a amar</em></h2>
+        <p class="sec-sub">Contada por quem teve a sorte de caminhar ao teu lado.</p>
       </div>
       <ol class="timeline" id="timeline"></ol>
     </div>
@@ -269,9 +279,9 @@
       <div class="sec-head" data-reveal>
         <p class="eyebrow">MEMÓRIAS</p>
         <h2>Momentos que <em>ficaram</em></h2>
-        <p class="sec-sub">Toca numa fotografia para a veres maior.</p>
+        <p class="sec-sub">Toca numa fotografia para a veres maior e poderes baixá-la.</p>
       </div>
-      <div class="gallery" id="gallery"></div>
+      <div id="gallery"></div>
     </div>
   </section>
 
@@ -281,7 +291,7 @@
       <div class="sec-head" data-reveal>
         <p class="eyebrow">VOZES</p>
         <h2>Quem também<br><em>te quer bem</em></h2>
-        <p class="sec-sub">Mensagens de família e amigos.</p>
+        <p class="sec-sub">As vozes de quem te quer bem.</p>
       </div>
       <div class="grid cards" id="videos"></div>
     </div>
@@ -320,7 +330,7 @@
       <div class="sec-head" data-reveal>
         <p class="eyebrow">BRINCADEIRA</p>
         <h2>Quiz <em>bíblico</em></h2>
-        <p class="sec-sub">Sete perguntas sobre a Bíblia. No fim, vês quantas acertaste.</p>
+        <p class="sec-sub">Doze perguntas escolhidas entre cem. No fim, vês quantas acertaste.</p>
       </div>
       <div class="quiz-card" id="quizCard" data-reveal>
         <div class="quiz-top">
@@ -348,14 +358,14 @@
       <div class="sec-head" data-reveal>
         <p class="eyebrow">O ANO QUE VEM</p>
         <h2>A árvore <em>dos desejos</em></h2>
-        <p class="sec-sub">Doze folhas. Doze desejos. Toca em cada uma.</p>
+        <p class="sec-sub">Quinze folhas. Quinze desejos. Toca em cada uma.</p>
       </div>
       <div class="tree-wrap" data-reveal>
         <div class="tree-stage">
           <div class="tree-glow" aria-hidden="true"></div>
           <div class="tree-photo" aria-hidden="true"></div>
           <div class="tree-lights" id="treeLights" aria-hidden="true"></div>
-          <div class="tree-leaves" id="leaves" role="group" aria-label="Árvore com doze desejos"></div>
+          <div class="tree-leaves" id="leaves" role="group" aria-label="Árvore com quinze desejos"></div>
         </div>
         <div class="wish-panel" id="wishPanel" aria-live="polite">
           <p class="wish-count" id="wishCount">Cada folha guarda uma palavra.</p>
@@ -374,14 +384,15 @@
     <div class="wrap">
       <div class="secret-card" data-reveal>
         <div class="seal">D</div>
-        <p class="eyebrow">UMA CARTA RESERVADA</p>
-        <h2>Há uma mensagem<br><em>só para ti</em></h2>
+        <p class="eyebrow">MENSAGEM CODIFICADA</p>
+        <h2>Mensagem<br><em>codificada</em></h2>
         <p class="secret-sub">Introduz o código que recebeste. Cada código funciona uma única vez.</p>
         <form id="codeForm" novalidate>
-          <input id="codeInput" type="text" placeholder="DULCENIA-2026" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Código da carta reservada">
-          <button class="btn btn-gold" id="codeBtn" type="submit">Abrir carta</button>
+          <input id="codeInput" type="text" placeholder="Escreve o teu código" autocomplete="off" spellcheck="false" maxlength="40" aria-label="Código da mensagem codificada">
+          <button class="btn btn-gold" id="codeBtn" type="submit">Decifrar mensagem</button>
         </form>
         <p class="form-msg" id="codeMsg" role="status" aria-live="polite"></p>
+        <p class="secret-note">Só para leitura. Esta mensagem não pode ser copiada, impressa ou descarregada.</p>
       </div>
     </div>
   </section>
@@ -410,8 +421,7 @@
       </div>
 
       <div class="blow-wrap" id="blowWrap">
-        <button class="blow" id="blow" type="button">Soprar as velas</button>
-        <p class="blow-hint">Mantém o dedo (ou o rato) pressionado durante 3 segundos.</p>
+        <button class="blow" id="blow" type="button">Pressione aqui</button>
       </div>
 
       <div class="final-msg" id="finalMsg" aria-live="polite" hidden>
@@ -426,16 +436,45 @@
       </div>
     </div>
   </section>
+
+  <!-- ===== Agradecimento ===== -->
+  <section class="thanks" id="agradecimento">
+    <div class="wrap">
+      <div class="thanks-card" data-reveal>
+        <p class="eyebrow">COM GRATIDÃO</p>
+        <h2 id="thanksTitle"></h2>
+        <p class="thanks-text" id="thanksText"></p>
+        <p class="thanks-sign" id="thanksSign"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Partilha / QR ===== -->
+  <section class="share" id="partilhar">
+    <div class="wrap share-inner" data-reveal>
+      <div class="share-text">
+        <p class="eyebrow">PARTILHA</p>
+        <h2>Leva esta celebração<br><em>contigo</em></h2>
+        <p>Aponta a câmara do telemóvel para o código e abre o site onde estiveres.</p>
+      </div>
+      <figure class="qr-card">
+        <img src="assets/qr-site.png" alt="Código QR do site Dulcénia" width="220" height="220" loading="lazy">
+        <figcaption>dulcenia-aniversario.onrender.com</figcaption>
+      </figure>
+    </div>
+  </section>
 </main>
 
 <footer>
   <p class="brand-foot">D<span>✦</span></p>
-  <p>Feito com carinho por <b id="footAuthor">Erick</b> · 2026</p>
+  <p>Feito com carinho pela família e pelas amigas · 2026</p>
+  <p class="foot-sign">— <b id="footAuthor">Administrador</b></p>
 </footer>
 
 <!-- ===== Diálogos ===== -->
 <dialog id="lightbox" class="lightbox" aria-label="Fotografia">
   <button class="lb-btn lb-close" data-lb="close" type="button" aria-label="Fechar">✕</button>
+  <button class="lb-btn lb-download" id="lbDownload" data-lb="download" type="button" aria-label="Baixar esta fotografia">⬇</button>
   <button class="lb-btn lb-prev" data-lb="prev" type="button" aria-label="Fotografia anterior">‹</button>
   <figure>
     <img id="lbImg" alt="">
@@ -448,7 +487,10 @@
 <dialog id="videoDialog" class="modal">
   <button class="modal-close" data-close type="button" aria-label="Fechar">✕</button>
   <h3 id="videoTitle"></h3>
-  <video id="videoPlayer" controls playsinline preload="none"></video>
+  <video id="videoPlayer" controls playsinline preload="auto"></video>
+  <div class="modal-actions">
+    <button class="btn btn-ghost" id="videoDownload" type="button">Baixar vídeo</button>
+  </div>
 </dialog>
 
 <dialog id="letterDialog" class="modal letter-modal">
@@ -458,18 +500,27 @@
   <div class="letter-body" id="letterBody"></div>
 </dialog>
 
-<dialog id="secretDialog" class="modal letter-modal">
+<dialog id="secretDialog" class="modal letter-modal secret-modal">
   <button class="modal-close" data-close type="button" aria-label="Fechar">✕</button>
-  <p class="eyebrow">A CARTA QUE ESTAVA À TUA ESPERA</p>
+  <p class="eyebrow">A MENSAGEM QUE ESTAVA À TUA ESPERA</p>
   <h3 id="secretTitle"></h3>
   <div class="letter-body" id="secretBody"></div>
+  <p class="secret-readonly">Só para leitura. Esta mensagem não pode ser copiada, impressa ou descarregada.</p>
+  <span class="secret-watermark" aria-hidden="true">SÓ PARA LER · NÃO PARTILHAR</span>
 </dialog>
+
+<div class="secret-suspense" id="secretSuspense" hidden aria-hidden="true">
+  <div class="ss-glow" aria-hidden="true"></div>
+  <div class="ss-emoji" id="ssEmoji">🔐</div>
+  <p class="ss-text" id="ssText">A decifrar a tua mensagem…</p>
+  <div class="ss-bar" aria-hidden="true"><span></span></div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <audio id="music" preload="none"></audio>
 
 <script src="config.js"></script>
-<script src="content.js?v=16"></script>
-<script src="script.js?v=16"></script>
+<script src="content.js?v=17"></script>
+<script src="script.js?v=17"></script>
 </body>
 </html>

@@ -281,6 +281,12 @@
       const text = $("#finalText");
       if (title) title.textContent = C.finale.title || "";
       if (text) text.textContent = C.finale.text || "";
+      const thanksTitle = $("#thanksTitle");
+      const thanksText = $("#thanksText");
+      const thanksSign = $("#thanksSign");
+      if (thanksTitle) thanksTitle.textContent = C.finale.thanksTitle || "";
+      if (thanksText) thanksText.textContent = C.finale.thanks || "";
+      if (thanksSign) thanksSign.textContent = C.finale.thanksSign || "";
     }
     const name = C.name;
     if (name) {
@@ -309,55 +315,118 @@
     observeReveals(host);
   }
 
+  /* ---------------- Transferências ---------------- */
+  function fileNameFromUrl(url, fallback = "dulcenia") {
+    try {
+      const clean = decodeURIComponent(String(url).split("?")[0].split("#")[0]);
+      const name = clean.split("/").pop() || fallback;
+      return name.replace(/[\\/:*?"<>|]+/g, "-");
+    } catch {
+      return fallback;
+    }
+  }
+
+  function forceDownload(href) {
+    const a = document.createElement("a");
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function downloadFile(url, filename) {
+    const safeName = fileNameFromUrl(url, filename || "dulcenia");
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = safeName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 5000);
+    } catch {
+      /* Se o browser bloquear a transferência direta, abre o ficheiro. */
+      forceDownload(url);
+    }
+  }
+
   /* ---------------- Galeria + lightbox ---------------- */
   const photos = [];
   let lightboxIndex = 0;
+
+  async function fileExists(url) {
+    try {
+      const res = await fetch(url, { method: "HEAD", cache: "force-cache" });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function galleryCard(photo, index) {
+    return `
+      <figure tabindex="0" role="button" aria-label="Abrir fotografia ${index + 1}" data-photo="${index}" data-reveal>
+        <img src="${esc(photo.src)}" alt="${esc(photo.caption || "Fotografia")}" loading="lazy" decoding="async">
+        ${photo.caption ? `<figcaption>${esc(photo.caption)}</figcaption>` : ""}
+      </figure>`;
+  }
 
   async function initGallery() {
     const host = $("#gallery");
     if (!host) return;
 
-    const rows = await SB.rows(
-      "media",
-      "select=url,title,caption,sort_order&kind=eq.photo&is_public=eq.true&order=sort_order.asc,created_at.asc"
-    );
-    const dbList = rows && rows.length
-      ? rows.map((row) => ({
-          src: safeUrl(row.url),
-          caption: row.caption || row.title || "",
-          order: row.sort_order
-        }))
-      : [];
-    const baseList = dbList.length
-      ? dbList
-      : (C.photos || []).map((photo, i) => ({ ...photo, order: i + 1 }));
-
-    /* Fotografias novas que ainda não estão na tabela `media`. */
-    const extras = (C.photosExtra || []).map((photo, i) => ({ ...photo, order: 100 + i }));
-    const seen = new Set();
-    const list = [...baseList, ...extras]
-      /* A fotografia 02 tem pouca qualidade: fica escondida. */
-      .filter((photo) => photo && photo.src && !/\/02\.(jpe?g|png|webp)$/i.test(photo.src))
-      .filter((photo) => {
-        if (seen.has(photo.src)) return false;
-        seen.add(photo.src);
-        return true;
-      });
-
+    const groups = Array.isArray(C.photoGroups) ? C.photoGroups : [];
     photos.length = 0;
-    photos.push(...list);
+    const sections = [];
 
-    if (!photos.length) {
+    for (const group of groups) {
+      const regular = (group.photos || []).filter((photo) => photo && photo.src);
+      const probe = (group.probe || []).filter((photo) => photo && photo.src);
+      let extras = [];
+      if (probe.length) {
+        const checks = await Promise.all(
+          probe.map(async (photo) => ({ photo, ok: await fileExists(photo.src) }))
+        );
+        extras = checks.filter((item) => item.ok).map((item) => item.photo);
+      }
+
+      const seen = new Set();
+      const list = [...regular, ...extras]
+        /* A fotografia 02 tem pouca qualidade: fica escondida. */
+        .filter((photo) => !/\/02\.(jpe?g|png|webp)$/i.test(photo.src))
+        .filter((photo) => {
+          if (seen.has(photo.src)) return false;
+          seen.add(photo.src);
+          return true;
+        });
+
+      if (!list.length) continue;
+      const start = photos.length;
+      photos.push(...list);
+      const cards = list.map((photo, i) => galleryCard(photo, start + i)).join("");
+      sections.push(`
+        <section class="gallery-block" aria-labelledby="gallery-${esc(group.id || start)}">
+          <div class="gallery-head">
+            <p class="eyebrow">${esc(group.eyebrow || "MEMÓRIAS")}</p>
+            <h3 id="gallery-${esc(group.id || start)}">${esc(group.title || "Momentos")}</h3>
+            ${group.subtitle ? `<p>${esc(group.subtitle)}</p>` : ""}
+          </div>
+          <div class="gallery">${cards}</div>
+        </section>`);
+    }
+
+    if (!sections.length) {
       host.innerHTML = '<p class="empty">As fotografias aparecem aqui assim que forem carregadas.</p>';
       return;
     }
 
-    host.innerHTML = photos.map((photo, i) => `
-      <figure tabindex="0" role="button" aria-label="Abrir fotografia ${i + 1}" data-photo="${i}" data-order="${esc(String(photo.order || ""))}" data-reveal>
-        <img src="${esc(photo.src)}" alt="${esc(photo.caption || "Fotografia")}" loading="lazy" decoding="async">
-        ${photo.caption ? `<figcaption>${esc(photo.caption)}</figcaption>` : ""}
-      </figure>`).join("");
-
+    host.innerHTML = sections.join("");
     observeReveals(host);
   }
 
@@ -369,12 +438,17 @@
     const img = $("#lbImg");
     const cap = $("#lbCap");
     const count = $("#lbCount");
+    const download = $("#lbDownload");
     if (img) {
       img.src = photo.src;
       img.alt = photo.caption || "Fotografia";
     }
     if (cap) cap.textContent = photo.caption || "";
     if (count) count.textContent = `${lightboxIndex + 1} / ${photos.length}`;
+    if (download) {
+      download.dataset.url = photo.src;
+      download.setAttribute("aria-label", "Baixar esta fotografia");
+    }
     if (!dialog.open) dialog.showModal();
   }
 
@@ -383,18 +457,25 @@
     const host = $("#videos");
     if (!host) return;
 
-    const rows = await SB.rows(
-      "media",
-      "select=title,author,url,poster_url&kind=eq.video&is_public=eq.true&order=sort_order.asc,created_at.asc"
-    );
-    const items = (rows || [])
-      .map((row) => ({
-        title: row.title || "Homenagem",
-        author: row.author || "",
-        url: safeUrl(row.url),
-        poster: safeUrl(row.poster_url) || "assets/video-poster.svg"
-      }))
-      .filter((item) => item.url);
+    let items = Array.isArray(C.videoList)
+      ? C.videoList.filter((item) => item && safeUrl(item.url))
+      : [];
+
+    /* Compatibilidade: se não houver lista local, tenta a tabela media. */
+    if (!items.length) {
+      const rows = await SB.rows(
+        "media",
+        "select=title,author,url,poster_url&kind=eq.video&is_public=eq.true&order=sort_order.asc,created_at.asc"
+      );
+      items = (rows || [])
+        .map((row) => ({
+          title: row.title || "Homenagem",
+          author: row.author || "",
+          url: safeUrl(row.url),
+          poster: safeUrl(row.poster_url) || "assets/video-poster.svg"
+        }))
+        .filter((item) => item.url);
+    }
 
     if (!items.length) {
       host.innerHTML = `<p class="empty">${SB.ready
@@ -404,16 +485,65 @@
     }
 
     host.innerHTML = items.map((item) => `
-      <article class="card" data-reveal>
+      <article class="card video-card" data-reveal>
         <div class="media">
-          <img src="${esc(item.poster)}" alt="" loading="lazy">
-          <button class="play" type="button" data-video="${esc(item.url)}" data-title="${esc(item.title)}" aria-label="Ver vídeo: ${esc(item.title)}"><span>▶</span></button>
+          <img src="${esc(item.poster || "assets/video-poster.svg")}" alt="" loading="lazy"
+               onerror="this.onerror=null;this.src='assets/video-poster.svg'">
+          <button class="play" type="button"
+                  data-video="${esc(item.url)}"
+                  data-title="${esc(item.title)}"
+                  data-trim="${esc(String(Number(item.trimStart) || 0))}"
+                  aria-label="Ver vídeo: ${esc(item.title)}"><span>▶</span></button>
         </div>
         <h3>${esc(item.title)}</h3>
         ${item.author ? `<p>${esc(item.author)}</p>` : ""}
       </article>`).join("");
 
     observeReveals(host);
+  }
+
+  /* Abre o vídeo, começa no ponto certo e mantém a reprodução até ao fim. */
+  let currentVideoUrl = "";
+  let lastPlayerTouch = 0;
+  let videoResumeTimer = 0;
+
+  function openVideo(button) {
+    const player = $("#videoPlayer");
+    const dialog = $("#videoDialog");
+    if (!player || !dialog || !button) return;
+
+    if (music && !music.paused) {
+      resumeMusicAfterVideo = true;
+      music.pause();
+    }
+
+    const url = button.dataset.video;
+    const trim = Math.max(0, Number(button.dataset.trim) || 0);
+    currentVideoUrl = url;
+    clearTimeout(videoResumeTimer);
+
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    player.preload = "auto";
+    player.playsInline = true;
+    player.src = url;
+
+    const title = $("#videoTitle");
+    if (title) title.textContent = button.dataset.title || "";
+
+    if (!dialog.open) dialog.showModal();
+    const download = $("#videoDownload");
+
+    const begin = () => {
+      if (trim > 0 && Number.isFinite(player.duration) && player.duration > trim) {
+        try { player.currentTime = trim; } catch { /* ignorar */ }
+      }
+      player.play().catch(() => {});
+    };
+
+    if (player.readyState >= 1) begin();
+    else player.addEventListener("loadedmetadata", begin, { once: true });
   }
 
   /* ---------------- Cartas ---------------- */
@@ -513,16 +643,35 @@
   }
 
   /* ---------------- Quiz ---------------- */
-  const quiz = C.quiz || { questions: [] };
+  const quizBank = (C.quiz && C.quiz.questions) || [];
+  const quizResult = (C.quiz && C.quiz.result) || {};
+  const perGame = Math.max(
+    1,
+    Math.min(Number(C.quiz && C.quiz.perGame) || 12, quizBank.length || 12)
+  );
+  let quizSet = [];
   let qIndex = 0;
   let qScore = 0;
   let qLocked = false;
   let qAdvanceTimer = 0;
 
+  function shuffle(list) {
+    const copy = list.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function pickQuizSet() {
+    quizSet = shuffle(quizBank).slice(0, perGame);
+  }
+
   function renderQuiz() {
-    const question = quiz.questions[qIndex];
+    const question = quizSet[qIndex];
     if (!question) return;
-    const total = quiz.questions.length;
+    const total = quizSet.length;
 
     clearTimeout(qAdvanceTimer);
     $("#qCount").textContent = `Pergunta ${qIndex + 1} de ${total}`;
@@ -538,7 +687,7 @@
 
   function answerQuiz(choice) {
     if (qLocked) return;
-    const question = quiz.questions[qIndex];
+    const question = quizSet[qIndex];
     if (!question) return;
     qLocked = true;
 
@@ -559,7 +708,7 @@
     /* Avança sozinho depois de mostrar se está certo ou errado. */
     clearTimeout(qAdvanceTimer);
     qAdvanceTimer = setTimeout(() => {
-      if (qIndex < quiz.questions.length - 1) {
+      if (qIndex < quizSet.length - 1) {
         qIndex++;
         renderQuiz();
       } else {
@@ -569,8 +718,7 @@
   }
 
   function finishQuiz() {
-    const total = quiz.questions.length;
-    const result = quiz.result || {};
+    const total = quizSet.length;
     const card = $("#quizCard");
     const box = $("#quizResult");
     if (card) card.hidden = true;
@@ -591,10 +739,10 @@
     const score = $("#qResultScore");
     if (score) score.textContent = `Acertaste ${qScore} de ${total}${qScore === 1 ? " pergunta" : " perguntas"}.`;
     $("#qResultText").textContent = won
-      ? result.win || result.great || ""
+      ? quizResult.win || quizResult.great || ""
       : lost
-        ? result.low || ""
-        : result.good || "";
+        ? quizResult.low || ""
+        : quizResult.good || "";
 
     if (won) {
       FX.celebrate();
@@ -607,6 +755,7 @@
   }
 
   function restartQuiz() {
+    pickQuizSet();
     qIndex = 0;
     qScore = 0;
     qLocked = false;
@@ -626,8 +775,9 @@
   /* Posições das folhas, em percentagem da árvore (x%, y%).
      Espalhadas pela copa para não ficarem todas juntas. */
   const LEAF_POSITIONS = [
-    [50, 9], [33, 15], [69, 16], [16, 23], [42, 23], [60, 25],
-    [77, 27], [25, 34], [48, 34], [70, 36], [36, 45], [62, 47]
+    [50, 8], [32, 14], [68, 15], [15, 22], [40, 22], [62, 24], [80, 26],
+    [24, 32], [48, 33], [72, 35], [18, 42], [36, 43], [60, 44], [82, 42],
+    [50, 51]
   ];
   const openedWishes = new Set();
 
@@ -751,6 +901,78 @@
   }
 
   /* ---------------- Carta reservada ---------------- */
+  const CODE_SALT = "-DULCENIA";
+
+  /* Alguns códigos são curtos (ex.: Dull03). O servidor exige 8+
+     caracteres, por isso acrescentamos sempre o mesmo sufixo.
+     O SQL em supabase/ usa exatamente a mesma regra. */
+  function normalizeSecretCode(raw) {
+    let code = String(raw || "").trim().toUpperCase();
+    if (!code) return "";
+    if (code.length < 8) code += CODE_SALT;
+    return code;
+  }
+
+  function playSecretSuspense() {
+    const box = $("#secretSuspense");
+    if (!box) return Promise.resolve();
+    const emoji = $("#ssEmoji");
+    const text = $("#ssText");
+    const steps = [
+      ["🔐", "A decifrar a tua mensagem…"],
+      ["✨", "Quase lá…"],
+      ["🎉", "Mensagem revelada!"]
+    ];
+
+    if (text) text.textContent = steps[0][1];
+    if (emoji) emoji.textContent = steps[0][0];
+    box.hidden = false;
+    void box.offsetWidth;
+    box.classList.add("is-live");
+
+    const ctx = ensureAudio();
+    if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {});
+    chime(ctx, [523.25, 659.25, 783.99], 0.05);
+
+    return new Promise((resolve) => {
+      steps.forEach(([icon, label], i) => {
+        setTimeout(() => {
+          if (emoji) emoji.textContent = icon;
+          if (text) {
+            text.textContent = label;
+            text.classList.remove("swap");
+            void text.offsetWidth;
+            text.classList.add("swap");
+          }
+          if (i === steps.length - 1) {
+            FX.celebrate();
+            FX.confetti(170);
+            chime(ctx, [659.25, 783.99, 1046.5], 0.06);
+          }
+        }, i * 780);
+      });
+      setTimeout(() => {
+        box.classList.add("is-done");
+        setTimeout(() => {
+          box.hidden = true;
+          box.classList.remove("is-live", "is-done");
+          resolve();
+        }, 560);
+      }, 2750);
+    });
+  }
+
+  function openSecretLetter(title, body) {
+    const dialog = $("#secretDialog");
+    if (!dialog) return;
+    $("#secretTitle").textContent = title || "Para ti";
+    const target = $("#secretBody");
+    if (target) target.textContent = body || "";
+    dialog.showModal();
+    FX.celebrate();
+    FX.confetti(140);
+  }
+
   function initSecretLetter() {
     const form = $("#codeForm");
     if (!form) return;
@@ -766,16 +988,17 @@
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
-      const code = (input?.value || "").trim().toUpperCase();
+      const raw = (input?.value || "").trim();
+      const code = normalizeSecretCode(raw);
 
-      if (code.length < 8) return say("O código tem de ter pelo menos 8 caracteres.", true);
+      if (!code) return say("Escreve o código que recebeste.", true);
       if (code.length > 40) return say("O código é demasiado longo.", true);
       if (!SB.ready) return say("Falta configurar o Supabase em config.js.", true);
 
       button.disabled = true;
       const previous = button.textContent;
-      button.textContent = "A abrir…";
-      say("");
+      button.textContent = "A decifrar…";
+      say("A procurar a tua mensagem…");
 
       try {
         const res = await fetch(`${SB.url}/functions/v1/open-special-letter`, {
@@ -790,9 +1013,9 @@
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "Código inválido ou já utilizado.");
 
-        $("#secretTitle").textContent = data.title || "Para ti";
-        $("#secretBody").textContent = data.body || "";
-        $("#secretDialog").showModal();
+        say("");
+        await playSecretSuspense();
+        openSecretLetter(data.title, data.body);
         form.reset();
       } catch (error) {
         say(error.message || "Não foi possível abrir a carta neste momento.", true);
@@ -801,13 +1024,31 @@
         button.textContent = previous;
       }
     });
+
+    /* A carta reservada é só para leitura: sem cópia, impressão ou descarregamento. */
+    const dialog = $("#secretDialog");
+    dialog?.addEventListener("contextmenu", (event) => event.preventDefault());
+    dialog?.addEventListener("dragstart", (event) => event.preventDefault());
+    document.addEventListener("keydown", (event) => {
+      if (!dialog?.open) return;
+      const key = String(event.key || "").toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && ["p", "s", "c", "a", "u"].includes(key)) {
+        event.preventDefault();
+        say("Esta mensagem é só para leitura.", true);
+        toast("Esta mensagem é só para leitura.");
+      }
+    });
+    window.addEventListener("beforeprint", () => {
+      if (dialog?.open) document.body.classList.add("printing-secret");
+    });
+    window.addEventListener("afterprint", () => {
+      document.body.classList.remove("printing-secret");
+    });
   }
 
-  /* ---------------- Finale: soprar as velas ---------------- */
-  const HOLD_MS = 3000;
-  let holding = false;
-  let holdStart = 0;
-  let holdFrame = 0;
+  /* ---------------- Finale: apagar as velas ---------------- */
+  let blowing = false;
+  let blowFrame = 0;
   let blown = false;
   let voiceUrl = "";
 
@@ -816,50 +1057,41 @@
     if (button) button.style.setProperty("--p", (progress * 100).toFixed(1));
   }
 
-  function holdLoop(timestamp) {
-    if (!holding) return;
-    if (!holdStart) holdStart = timestamp;
-    const progress = Math.min(1, (timestamp - holdStart) / HOLD_MS);
-    setHoldProgress(progress);
-    if (progress >= 1) {
-      holding = false;
-      finishBlow();
-      return;
-    }
-    holdFrame = requestAnimationFrame(holdLoop);
-  }
-
-  function startHold(event) {
+  function blowCandles() {
     const button = $("#blow");
-    if (blown || !button) return;
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    event.preventDefault();
-    holding = true;
-    holdStart = 0;
+    if (blown || blowing || !button) return;
+    blowing = true;
+    button.disabled = true;
     button.classList.add("holding");
-    holdFrame = requestAnimationFrame(holdLoop);
-  }
-
-  function stopHold() {
-    if (!holding) return;
-    holding = false;
-    cancelAnimationFrame(holdFrame);
-    holdStart = 0;
+    button.textContent = "A apagar…";
     setHoldProgress(0);
-    $("#blow")?.classList.remove("holding");
+
+    const duration = reduceMotion ? 260 : 1500;
+    const begin = performance.now();
+    const step = (now) => {
+      const progress = Math.min(1, (now - begin) / duration);
+      setHoldProgress(progress);
+      if (progress < 1) {
+        blowFrame = requestAnimationFrame(step);
+        return;
+      }
+      blowing = false;
+      finishBlow();
+    };
+    blowFrame = requestAnimationFrame(step);
   }
 
   function finishBlow() {
     const button = $("#blow");
     const cake = $("#cake");
     blown = true;
-    holding = false;
-    cancelAnimationFrame(holdFrame);
+    blowing = false;
+    cancelAnimationFrame(blowFrame);
     setHoldProgress(1);
     if (button) {
       button.classList.remove("holding");
       button.disabled = true;
-      button.textContent = "Velas sopradas ✦";
+      button.textContent = "Velas apagadas ✦";
     }
     cake?.classList.add("blown");
     document.querySelector(".blow-hint")?.setAttribute("hidden", "");
@@ -1023,6 +1255,37 @@
   /* Tempo que cada música toca antes de dar lugar à seguinte.
      Dá tempo para a música respirar, sem cortes bruscos. */
   const TRACK_MS = 75000;
+  let offsetForUrl = "";
+
+  /* Fração inicial de cada música (0.5 = meio). */
+  function trackStartAt(item) {
+    if (!item) return 0;
+    if (Number.isFinite(item.startAt) && item.startAt > 0) {
+      return Math.min(0.9, item.startAt);
+    }
+    let decoded = item.url || String(item);
+    try { decoded = decodeURIComponent(decoded); } catch { /* ignorar */ }
+    const key = decoded.toLowerCase().replace(/[^a-z0-9]/g, "");
+    for (const rule of (C.music && C.music.startAtRules) || []) {
+      const match = String(rule.match || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (match && key.includes(match)) return Math.min(0.9, Number(rule.at) || 0);
+    }
+    if (key.includes("ilovelord") || key.includes("infinitamentemais")) return 0.5;
+    return 0;
+  }
+
+  function seekTrackStart() {
+    const item = playlist[playlistIndex];
+    if (!music || !item) return;
+    const at = trackStartAt(item);
+    if (!at || offsetForUrl === item.url) return;
+    if (!Number.isFinite(music.duration) || music.duration <= 2) return;
+    offsetForUrl = item.url;
+    const target = Math.min(music.duration - 0.8, music.duration * at);
+    if (target > 0.5 && Math.abs(music.currentTime - target) > 2) {
+      try { music.currentTime = target; } catch { /* ignorar */ }
+    }
+  }
 
   function shufflePlaylist() {
     for (let i = playlist.length - 1; i > 0; i--) {
@@ -1042,8 +1305,10 @@
   function playCurrent(target = 0.55, ms = 1600) {
     if (!music || !musicWanted) return;
     music.volume = 0;
+    seekTrackStart();
     const go = (attempt = 0) => {
       if (!musicWanted) return;
+      seekTrackStart();
       music.play()
         .then(() => fadeMusicTo(target, ms))
         .catch(() => {
@@ -1066,6 +1331,7 @@
 
     if (playlist.length < 2) {
       if (playlist.length === 1) {
+        offsetForUrl = "";
         music.currentTime = 0;
         if (musicWanted) music.play().catch(() => {});
         scheduleNext();
@@ -1075,7 +1341,8 @@
 
     const advance = () => {
       playlistIndex = (playlistIndex + 1) % playlist.length;
-      music.src = playlist[playlistIndex];
+      offsetForUrl = "";
+      music.src = playlist[playlistIndex].url;
       try { music.load(); } catch { /* ignorar */ }
       playCurrent();
     };
@@ -1122,6 +1389,7 @@
       return;
     }
     music.volume = 0;
+    seekTrackStart();
     music.play().then(() => {
       musicWanted = true;
       fadeMusicTo(target, ms);
@@ -1140,8 +1408,9 @@
     const start = performance.now();
     const step = (now) => {
       if (token !== musicFade || !musicWanted) return;
-      const k = Math.min(1, (now - start) / ms);
-      music.volume = from + (target - from) * k;
+      const k = Math.min(1, Math.max(0, (now - start) / ms));
+      const volume = from + (target - from) * k;
+      music.volume = Math.min(1, Math.max(0, volume));
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -1166,18 +1435,37 @@
     syncSound();
   }
 
+  function musicItem(value) {
+    if (typeof value === "string") {
+      const url = safeUrl(value);
+      return url ? { url, startAt: 0, title: "" } : null;
+    }
+    if (!value || typeof value !== "object") return null;
+    const url = safeUrl(value.url);
+    if (!url) return null;
+    return {
+      url,
+      title: value.title || "",
+      startAt: Number.isFinite(value.startAt) ? Math.min(0.9, value.startAt) : 0
+    };
+  }
+
   async function initMusic() {
     if (!music) return;
     music.removeAttribute("loop");
+    music.addEventListener("loadedmetadata", seekTrackStart);
 
     /* 1. Valor imediato — o botão já funciona antes da resposta do Supabase. */
-    const localList = Array.isArray(C.music?.playlist)
-      ? C.music.playlist.map((item) => safeUrl(item)).filter(Boolean)
-      : [];
-    const fallback = safeUrl(C.music?.url) || "assets/music.mp3";
-    playlist = localList.length ? localList.slice() : [fallback];
+    const localList = (Array.isArray(C.music?.playlist) ? C.music.playlist : [])
+      .map(musicItem)
+      .filter(Boolean);
+    const fallbackUrl = safeUrl(C.music?.url) || "assets/music.mp3";
+    playlist = localList.length
+      ? localList.slice()
+      : [musicItem(fallbackUrl) || { url: fallbackUrl, startAt: 0, title: "" }];
     playlistIndex = 0;
-    music.src = playlist[0];
+    offsetForUrl = "";
+    music.src = playlist[0].url;
 
     /* 2. Lista de músicas + música principal guardadas em site_settings. */
     try {
@@ -1192,22 +1480,30 @@
       if (!list.length && map.music_playlist) {
         try {
           const parsed = JSON.parse(map.music_playlist);
-          if (Array.isArray(parsed)) list = parsed.map((item) => safeUrl(item)).filter(Boolean);
+          if (Array.isArray(parsed)) list = parsed.map(musicItem).filter(Boolean);
         } catch { /* formato inválido: ignora */ }
       }
-      if (!list.length && map.music_url) list = [safeUrl(map.music_url)].filter(Boolean);
-      if (!list.length && C.music?.url) list = [safeUrl(C.music.url)].filter(Boolean);
+      if (!list.length && map.music_url) {
+        const item = musicItem(map.music_url);
+        if (item) list = [item];
+      }
+      if (!list.length && C.music?.url) {
+        const item = musicItem(C.music.url);
+        if (item) list = [item];
+      }
       if (list.length) {
         playlist = list;
         playlistIndex = 0;
-        music.src = playlist[0];
+        offsetForUrl = "";
+        music.src = playlist[0].url;
       }
     } catch { /* sem rede: fica a lista local */ }
 
     /* 3. Começa numa música diferente a cada visita. */
     shufflePlaylist();
     playlistIndex = 0;
-    if (playlist.length) music.src = playlist[0];
+    offsetForUrl = "";
+    if (playlist.length) music.src = playlist[0].url;
 
     /* 4. Se o ficheiro não existir, desativar os controlos em vez de falhar. */
     try {
@@ -1488,6 +1784,7 @@
        Tentamos tocar já para não perder o gesto do utilizador (importante no telemóvel). */
     if (music) {
       music.volume = 0;
+      seekTrackStart();
       music.play().catch(() => {});
     }
     setMusic(true, reduceMotion ? 0.55 : 0.18, 1600, true);
@@ -1554,6 +1851,62 @@
     }, showTime);
   }
 
+  /* ---------------- Temas ---------------- */
+  const THEME_KEY = "dulcenia-theme";
+  const THEMES = ["night", "day", "vision"];
+  const THEME_LABELS = {
+    night: "Noite estrelada",
+    day: "De dia",
+    vision: "Visão noturna"
+  };
+
+  function applyTheme(theme, persist = true) {
+    const value = THEMES.includes(theme) ? theme : "night";
+    document.documentElement.dataset.theme = value;
+    const colors = { night: "#04121a", day: "#f4fbfd", vision: "#040806" };
+    $("#themeColor")?.setAttribute("content", colors[value]);
+    $$("[data-theme-opt]").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.themeOpt === value));
+    });
+    const button = $("#themeBtn");
+    if (button) {
+      button.setAttribute("aria-label", `Tema: ${THEME_LABELS[value]}. Mudar tema`);
+      button.title = THEME_LABELS[value];
+    }
+    if (persist) {
+      try { localStorage.setItem(THEME_KEY, value); } catch { /* ignorar */ }
+    }
+  }
+
+  function initThemes() {
+    let saved = "night";
+    try { saved = localStorage.getItem(THEME_KEY) || "night"; } catch { /* ignorar */ }
+    applyTheme(saved, false);
+
+    const button = $("#themeBtn");
+    const menu = $("#themeMenu");
+    const closeMenu = () => {
+      if (menu) menu.hidden = true;
+      button?.setAttribute("aria-expanded", "false");
+    };
+
+    button?.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!menu) return;
+      menu.hidden = !menu.hidden;
+      button.setAttribute("aria-expanded", String(!menu.hidden));
+    });
+    $$("[data-theme-opt]").forEach((option) => {
+      option.addEventListener("click", () => {
+        applyTheme(option.dataset.themeOpt);
+        closeMenu();
+      });
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".theme-picker")) closeMenu();
+    });
+  }
+
   /* ---------------- Arranque ---------------- */
   function bindEvents() {
     /* Abertura */
@@ -1595,6 +1948,10 @@
       if (action === "close") $("#lightbox").close();
       if (action === "prev") openLightbox(lightboxIndex - 1);
       if (action === "next") openLightbox(lightboxIndex + 1);
+      if (action === "download") {
+        const photo = photos[lightboxIndex];
+        if (photo) downloadFile(photo.src, "dulcenia-fotografia-" + (lightboxIndex + 1));
+      }
     });
     document.addEventListener("keydown", (event) => {
       if (!$("#lightbox")?.open) return;
@@ -1605,21 +1962,14 @@
     /* Vídeos e cartas */
     document.addEventListener("click", (event) => {
       const play = event.target.closest("[data-video]");
-      if (play) {
-        const player = $("#videoPlayer");
-        if (!player) return;
-        /* A música de fundo cala-se enquanto a homenagem toca. */
-        if (music && !music.paused) {
-          resumeMusicAfterVideo = true;
-          music.pause();
-        }
-        player.src = play.dataset.video;
-        $("#videoTitle").textContent = play.dataset.title || "";
-        $("#videoDialog").showModal();
-        player.play().catch(() => {});
-      }
+      if (play) openVideo(play);
       const letter = event.target.closest("[data-letter]");
       if (letter) openLetter(Number(letter.dataset.letter));
+    });
+
+    /* Baixar o vídeo que está aberto. */
+    $("#videoDownload")?.addEventListener("click", () => {
+      if (currentVideoUrl) downloadFile(currentVideoUrl, "dulcenia-video");
     });
 
     /* Diálogos */
@@ -1630,6 +1980,7 @@
       dialog.addEventListener("close", () => {
         if (dialog.id === "videoDialog") {
           const player = $("#videoPlayer");
+          clearTimeout(videoResumeTimer);
           if (player) {
             player.pause();
             player.removeAttribute("src");
@@ -1644,6 +1995,25 @@
         if (dialog.id === "lightbox") $("#lbImg")?.removeAttribute("src");
       });
     });
+
+    /* O vídeo deve continuar até ao fim, mesmo sem ecrã inteiro.
+       Só não insistimos se a pausa vier de um toque do utilizador. */
+    const player = $("#videoPlayer");
+    if (player) {
+      player.addEventListener("pointerdown", () => { lastPlayerTouch = Date.now(); });
+      player.addEventListener("pause", () => {
+        const dialog = $("#videoDialog");
+        if (!dialog?.open || player.ended) return;
+        if (Date.now() - lastPlayerTouch < 1200) return;
+        clearTimeout(videoResumeTimer);
+        videoResumeTimer = setTimeout(() => {
+          if (dialog.open && player.paused && !player.ended) player.play().catch(() => {});
+        }, 650);
+      });
+      player.addEventListener("stalled", () => {
+        if (!player.paused) player.play().catch(() => {});
+      });
+    }
     $$("[data-close]").forEach((button) => {
       button.addEventListener("click", () => button.closest("dialog")?.close());
     });
@@ -1675,13 +2045,10 @@
       if (leaf) openWish(Number(leaf.dataset.leaf));
     });
 
-    /* Velas */
+    /* Velas — um simples clique em "Pressione aqui". */
     const blow = $("#blow");
-    blow?.addEventListener("pointerdown", startHold);
+    blow?.addEventListener("click", blowCandles);
     blow?.addEventListener("contextmenu", (event) => event.preventDefault());
-    window.addEventListener("pointerup", stopHold);
-    window.addEventListener("pointercancel", stopHold);
-    blow?.addEventListener("pointerleave", () => { if (holding) stopHold(); });
 
     /* Recomeçar */
     $("#again")?.addEventListener("click", () => window.location.reload());
@@ -1707,7 +2074,9 @@
     buildVerseDots();
     showVerse(0);
     startVerses();
+    pickQuizSet();
     renderQuiz();
+    initThemes();
     observeReveals();
     bindEvents();
     initSecretLetter();
